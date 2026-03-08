@@ -131,6 +131,29 @@ class AppStats(BaseModel):
     total_accesses: int
     today_accesses: int
 
+# ==================== MULTIPLE (SCHEDINE) ====================
+
+class MultipleBet(BaseModel):
+    """Single bet within a multiple"""
+    player1: str
+    player2: str
+    prediction: str
+    tournament_name: str = ""
+
+class Multiple(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str  # e.g., "Schedina del 08/03"
+    bets: List[MultipleBet] = []
+    total_odds: Optional[str] = None  # e.g., "5.50"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_active: bool = True
+
+class MultipleCreate(BaseModel):
+    name: str
+    bets: List[MultipleBet] = []
+    total_odds: Optional[str] = None
+
 # ==================== ADMIN PASSWORD ====================
 ADMIN_PASSWORD = "Ownato123!"
 
@@ -407,6 +430,72 @@ async def get_app_stats():
         total_accesses=total_accesses,
         today_accesses=today_accesses
     )
+
+# ==================== MULTIPLE (SCHEDINE) ====================
+
+@api_router.get("/multiples", response_model=List[Multiple])
+async def get_multiples(active_only: bool = False):
+    """Get all multiples, optionally only active ones"""
+    query = {"is_active": True} if active_only else {}
+    multiples = await db.multiples.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    for m in multiples:
+        if isinstance(m.get('created_at'), str):
+            m['created_at'] = datetime.fromisoformat(m['created_at'])
+    return multiples
+
+@api_router.get("/multiples/{multiple_id}", response_model=Multiple)
+async def get_multiple(multiple_id: str):
+    multiple = await db.multiples.find_one({"id": multiple_id}, {"_id": 0})
+    if not multiple:
+        raise HTTPException(status_code=404, detail="Multiple not found")
+    if isinstance(multiple.get('created_at'), str):
+        multiple['created_at'] = datetime.fromisoformat(multiple['created_at'])
+    return multiple
+
+@api_router.post("/multiples", response_model=Multiple)
+async def create_multiple(input: MultipleCreate):
+    multiple = Multiple(**input.model_dump())
+    doc = multiple.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.multiples.insert_one(doc)
+    return multiple
+
+@api_router.put("/multiples/{multiple_id}", response_model=Multiple)
+async def update_multiple(multiple_id: str, input: MultipleCreate):
+    existing = await db.multiples.find_one({"id": multiple_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Multiple not found")
+    
+    update_data = input.model_dump()
+    await db.multiples.update_one(
+        {"id": multiple_id},
+        {"$set": update_data}
+    )
+    updated = await db.multiples.find_one({"id": multiple_id}, {"_id": 0})
+    if isinstance(updated.get('created_at'), str):
+        updated['created_at'] = datetime.fromisoformat(updated['created_at'])
+    return updated
+
+@api_router.delete("/multiples/{multiple_id}")
+async def delete_multiple(multiple_id: str):
+    result = await db.multiples.delete_one({"id": multiple_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Multiple not found")
+    return {"message": "Multiple deleted"}
+
+@api_router.patch("/multiples/{multiple_id}/toggle")
+async def toggle_multiple(multiple_id: str):
+    """Toggle active status of a multiple"""
+    existing = await db.multiples.find_one({"id": multiple_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Multiple not found")
+    
+    new_status = not existing.get("is_active", True)
+    await db.multiples.update_one(
+        {"id": multiple_id},
+        {"$set": {"is_active": new_status}}
+    )
+    return {"is_active": new_status}
 
 # Include the router in the main app
 app.include_router(api_router)

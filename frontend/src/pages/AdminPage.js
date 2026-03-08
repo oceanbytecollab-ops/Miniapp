@@ -5,7 +5,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut, Users, TrendingUp } from 'lucide-react';
+import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut, Users, TrendingUp, Layers } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -36,11 +36,16 @@ export function AdminPage() {
   const [settings, setSettings] = useState({ telegram_bot_token: '', telegram_channel_id: '' });
   const [telegramUsers, setTelegramUsers] = useState([]);
   const [appStats, setAppStats] = useState({ total_users: 0, total_accesses: 0, today_accesses: 0 });
+  const [multiples, setMultiples] = useState([]);
 
   // Form states
   const [newTournament, setNewTournament] = useState({ name: '', image_url: '', year: 2026 });
   const [newRound, setNewRound] = useState({ tournament_id: '', name: '', order: 1 });
   const [newMatch, setNewMatch] = useState({ tournament_id: '', round_id: '', player1: '', player2: '', prediction: '' });
+  
+  // Multiple form states
+  const [newMultiple, setNewMultiple] = useState({ name: '', total_odds: '', bets: [] });
+  const [currentBet, setCurrentBet] = useState({ player1: '', player2: '', prediction: '', tournament_name: '' });
 
   // Selected filters
   const [selectedTournamentForRounds, setSelectedTournamentForRounds] = useState('');
@@ -93,16 +98,18 @@ export function AdminPage() {
 
   const fetchAllData = async () => {
     try {
-      const [tournamentsRes, settingsRes, usersRes, statsRes] = await Promise.all([
+      const [tournamentsRes, settingsRes, usersRes, statsRes, multiplesRes] = await Promise.all([
         axios.get(`${API}/tournaments`),
         axios.get(`${API}/settings`),
         axios.get(`${API}/telegram-users`),
         axios.get(`${API}/telegram-users/stats`),
+        axios.get(`${API}/multiples`),
       ]);
       setTournaments(tournamentsRes.data);
       setSettings(settingsRes.data);
       setTelegramUsers(usersRes.data);
       setAppStats(statsRes.data);
+      setMultiples(multiplesRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
     }
@@ -252,6 +259,57 @@ export function AdminPage() {
     }
   };
 
+  // Multiple handlers
+  const handleAddBetToMultiple = () => {
+    if (!currentBet.player1 || !currentBet.player2 || !currentBet.prediction) {
+      toast.error('Compila tutti i campi della giocata');
+      return;
+    }
+    setNewMultiple({
+      ...newMultiple,
+      bets: [...newMultiple.bets, { ...currentBet }]
+    });
+    setCurrentBet({ player1: '', player2: '', prediction: '', tournament_name: '' });
+    toast.success('Giocata aggiunta alla schedina');
+  };
+
+  const handleRemoveBetFromMultiple = (index) => {
+    setNewMultiple({
+      ...newMultiple,
+      bets: newMultiple.bets.filter((_, i) => i !== index)
+    });
+  };
+
+  const handleCreateMultiple = async () => {
+    if (!newMultiple.name) {
+      toast.error('Inserisci un nome per la schedina');
+      return;
+    }
+    if (newMultiple.bets.length < 2) {
+      toast.error('Aggiungi almeno 2 giocate alla schedina');
+      return;
+    }
+    
+    try {
+      await axios.post(`${API}/multiples`, newMultiple);
+      setNewMultiple({ name: '', total_odds: '', bets: [] });
+      fetchAllData();
+      toast.success('Schedina multipla creata!');
+    } catch (error) {
+      toast.error('Errore nella creazione');
+    }
+  };
+
+  const handleDeleteMultiple = async (id) => {
+    try {
+      await axios.delete(`${API}/multiples/${id}`);
+      fetchAllData();
+      toast.success('Schedina eliminata');
+    } catch (error) {
+      toast.error('Errore');
+    }
+  };
+
   // Login Screen
   if (!isAdminAuth) {
     return (
@@ -319,10 +377,14 @@ export function AdminPage() {
 
       {/* Tabs */}
       <Tabs defaultValue="matches" className="px-4 pt-4">
-        <TabsList className="grid grid-cols-3 w-full">
+        <TabsList className="grid grid-cols-4 w-full">
           <TabsTrigger value="matches" className="text-xs">
             <Trophy className="h-3 w-3 mr-1" />
-            {t('matches')}
+            Partite
+          </TabsTrigger>
+          <TabsTrigger value="multiples" className="text-xs">
+            <Layers className="h-3 w-3 mr-1" />
+            Multiple
           </TabsTrigger>
           <TabsTrigger value="users" className="text-xs">
             <Users className="h-3 w-3 mr-1" />
@@ -415,6 +477,145 @@ export function AdminPage() {
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Multiples Tab */}
+        <TabsContent value="multiples" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Crea Schedina Multipla</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Input
+                placeholder="Nome schedina (es: Schedina del 08/03)"
+                value={newMultiple.name}
+                onChange={(e) => setNewMultiple({ ...newMultiple, name: e.target.value })}
+              />
+              <Input
+                placeholder="Quota totale (es: 5.50)"
+                value={newMultiple.total_odds}
+                onChange={(e) => setNewMultiple({ ...newMultiple, total_odds: e.target.value })}
+              />
+
+              {/* Current bets in the multiple */}
+              {newMultiple.bets.length > 0 && (
+                <div className="space-y-2 p-3 bg-muted/50 rounded-lg">
+                  <p className="text-xs font-medium text-muted-foreground">Giocate nella schedina ({newMultiple.bets.length}):</p>
+                  {newMultiple.bets.map((bet, index) => (
+                    <div key={index} className="flex items-center justify-between bg-card p-2 rounded-lg text-xs">
+                      <div>
+                        <p className="font-medium">{bet.player1} vs {bet.player2}</p>
+                        <p className="text-muted-foreground">{bet.prediction}</p>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-6 w-6"
+                        onClick={() => handleRemoveBetFromMultiple(index)}
+                      >
+                        <Trash2 className="h-3 w-3 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add bet form */}
+              <div className="space-y-2 p-3 border border-dashed border-border rounded-lg">
+                <p className="text-xs font-medium">Aggiungi giocata:</p>
+                <Select 
+                  value={currentBet.tournament_name} 
+                  onValueChange={(v) => setCurrentBet({ ...currentBet, tournament_name: v })}
+                >
+                  <SelectTrigger className="text-xs">
+                    <SelectValue placeholder="Torneo (opzionale)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tournaments.map((t) => (
+                      <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    placeholder="Giocatore 1"
+                    value={currentBet.player1}
+                    onChange={(e) => setCurrentBet({ ...currentBet, player1: e.target.value })}
+                    className="text-xs"
+                  />
+                  <Input
+                    placeholder="Giocatore 2"
+                    value={currentBet.player2}
+                    onChange={(e) => setCurrentBet({ ...currentBet, player2: e.target.value })}
+                    className="text-xs"
+                  />
+                </div>
+                <Input
+                  placeholder="Pronostico (es: Over 22.5 Games)"
+                  value={currentBet.prediction}
+                  onChange={(e) => setCurrentBet({ ...currentBet, prediction: e.target.value })}
+                  className="text-xs"
+                />
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="w-full"
+                  onClick={handleAddBetToMultiple}
+                >
+                  <Plus className="h-3 w-3 mr-1" />
+                  Aggiungi alla schedina
+                </Button>
+              </div>
+
+              <Button 
+                onClick={handleCreateMultiple} 
+                className="w-full"
+                disabled={newMultiple.bets.length < 2}
+              >
+                <Layers className="h-4 w-4 mr-2" />
+                Crea Schedina ({newMultiple.bets.length} giocate)
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Existing Multiples */}
+          {multiples.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-muted-foreground">Schedine esistenti:</p>
+              {multiples.map((multiple) => (
+                <Card key={multiple.id} className="overflow-hidden">
+                  <CardHeader className="py-3 bg-primary/5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle className="text-sm">{multiple.name}</CardTitle>
+                        {multiple.total_odds && (
+                          <p className="text-xs text-muted-foreground">Quota: {multiple.total_odds}</p>
+                        )}
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={() => handleDeleteMultiple(multiple.id)}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="py-3 space-y-2">
+                    {multiple.bets.map((bet, index) => (
+                      <div key={index} className="text-xs p-2 bg-muted/50 rounded">
+                        <p className="font-medium">{bet.player1} vs {bet.player2}</p>
+                        <p className="text-primary">{bet.prediction}</p>
+                        {bet.tournament_name && (
+                          <p className="text-muted-foreground text-[10px]">{bet.tournament_name}</p>
+                        )}
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
               ))}
             </div>
           )}
