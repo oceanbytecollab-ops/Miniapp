@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { Button } from '../components/ui/button';
 import { TournamentsSidebar } from '../components/TournamentsSidebar';
-import { Send, Gift, TrendingUp, Target, Trophy } from 'lucide-react';
+import { Send, Gift } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
@@ -153,37 +153,11 @@ export function HomePage() {
 
       {/* Stats Section - Candlestick Chart */}
       <section className="space-y-4">
-        {/* Stats Cards */}
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.35 }}
-          className="grid grid-cols-3 gap-3"
-        >
-          <div className="bg-card rounded-xl p-4 border border-border/50 text-center">
-            <Target className="h-5 w-5 mx-auto mb-2 text-green-500" />
-            <p className="text-xl font-bold text-green-500">{bettingStats.win_rate}%</p>
-            <p className="text-xs text-muted-foreground mt-1">Win Rate</p>
-          </div>
-          <div className="bg-card rounded-xl p-4 border border-border/50 text-center">
-            <TrendingUp className="h-5 w-5 mx-auto mb-2 text-blue-500" />
-            <p className={`text-xl font-bold ${bettingStats.roi >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
-              {bettingStats.roi >= 0 ? '+' : ''}{bettingStats.roi}%
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">ROI</p>
-          </div>
-          <div className="bg-card rounded-xl p-4 border border-border/50 text-center">
-            <Trophy className="h-5 w-5 mx-auto mb-2 text-amber-500" />
-            <p className="text-xl font-bold text-amber-500">{bettingStats.total_bets}</p>
-            <p className="text-xs text-muted-foreground mt-1">Pronostici</p>
-          </div>
-        </motion.div>
-
         {/* Profit Display */}
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.4 }}
+          transition={{ delay: 0.35 }}
           className="bg-card rounded-xl p-4 border border-border/50"
         >
           <div className="flex items-center justify-between mb-2">
@@ -195,7 +169,6 @@ export function HomePage() {
           <div className="flex gap-4 text-xs text-muted-foreground">
             <span>Vinte: <span className="text-green-500 font-medium">{bettingStats.won_bets}</span></span>
             <span>Perse: <span className="text-red-500 font-medium">{bettingStats.lost_bets}</span></span>
-            <span>Stake: €{bettingStats.total_stake.toFixed(2)}</span>
           </div>
         </motion.div>
 
@@ -204,7 +177,7 @@ export function HomePage() {
           <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.45 }}
+            transition={{ delay: 0.4 }}
             className="bg-card rounded-xl p-4 border border-border/50"
           >
             <h3 className="text-sm font-semibold mb-3">Storico Profitto</h3>
@@ -231,7 +204,7 @@ export function HomePage() {
                             <p className={data.status === 'won' ? 'text-green-500' : 'text-red-500'}>
                               {data.status === 'won' ? '✅ Vinta' : '❌ Persa'}
                             </p>
-                            <p>Quota: {data.odds} | Stake: €{data.stake}</p>
+                            <p>Quota: {data.odds} | Puntata: €{data.stake}</p>
                             <p className={data.profit >= 0 ? 'text-green-500' : 'text-red-500'}>
                               Profitto: {data.profit >= 0 ? '+' : ''}€{data.profit}
                             </p>
