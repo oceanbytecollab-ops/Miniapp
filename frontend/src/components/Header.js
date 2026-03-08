@@ -1,54 +1,45 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
-import { Moon, Sun, Globe, Send, Menu } from 'lucide-react';
+import { useTelegram } from '../contexts/TelegramContext';
+import { Moon, Sun, Send, Menu, Shield } from 'lucide-react';
 import { Button } from './ui/button';
 import { motion } from 'framer-motion';
+
+// Admin Telegram ID
+const ADMIN_TELEGRAM_ID = '7983244181';
 
 export function Header() {
   const navigate = useNavigate();
   const { theme, toggleTheme, language, toggleLanguage, setSidebarOpen, t } = useApp();
-  const [clickCount, setClickCount] = useState(0);
-  const clickTimer = useRef(null);
+  const { telegramUser } = useTelegram();
 
-  const handleLogoClick = () => {
-    setClickCount(prev => {
-      const newCount = prev + 1;
-      
-      // Reset after 2 seconds of no clicks
-      if (clickTimer.current) {
-        clearTimeout(clickTimer.current);
-      }
-      clickTimer.current = setTimeout(() => {
-        setClickCount(0);
-      }, 2000);
-      
-      // Navigate to admin after 5 clicks
-      if (newCount >= 5) {
-        setClickCount(0);
-        navigate('/admin');
-      }
-      
-      return newCount;
-    });
-  };
+  // Check if current user is admin
+  const isAdmin = telegramUser?.telegram_id === ADMIN_TELEGRAM_ID;
 
   return (
     <header 
       className="sticky top-0 z-30 bg-background/80 header-blur border-b border-border/50 px-4 h-14 flex items-center justify-between"
       data-testid="header"
     >
-      {/* Left - Avatar */}
+      {/* Left - Admin Button (only for admin) */}
       <div className="flex items-center gap-2">
-        <motion.div
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={handleLogoClick}
-          className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0f5fd7] to-[#0ea5e9] flex items-center justify-center text-white font-bold text-sm cursor-pointer select-none"
-          data-testid="logo-avatar"
-        >
-          AT
-        </motion.div>
+        {isAdmin && (
+          <motion.div
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-primary"
+              onClick={() => navigate('/admin')}
+              data-testid="admin-button"
+            >
+              <Shield className="h-5 w-5" />
+            </Button>
+          </motion.div>
+        )}
       </div>
 
       {/* Right - Controls */}
