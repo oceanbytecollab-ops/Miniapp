@@ -494,16 +494,22 @@ export function AdminPage() {
 
           {/* Existing Matches */}
           {matches.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">Partite esistenti:</p>
+            <div className="space-y-2 mt-4">
+              <p className="text-sm font-medium text-muted-foreground">Partite esistenti ({matches.length}):</p>
               {matches.map((m) => (
-                <div key={m.id} className="flex items-center justify-between bg-card p-3 rounded-lg border">
-                  <div className="text-sm">
+                <div key={m.id} className="flex items-center justify-between bg-card p-3 rounded-lg border border-border">
+                  <div className="text-sm flex-1">
                     <p className="font-medium">{m.player1} vs {m.player2}</p>
-                    <p className="text-muted-foreground text-xs">{m.prediction}</p>
+                    <p className="text-primary text-xs">{m.prediction}</p>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={() => handleDeleteMatch(m.id)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
+                  <Button 
+                    variant="destructive" 
+                    size="sm"
+                    onClick={() => handleDeleteMatch(m.id)}
+                    className="ml-2"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" />
+                    Elimina
                   </Button>
                 </div>
               ))}
@@ -646,11 +652,11 @@ export function AdminPage() {
 
           {/* Existing Multiples */}
           {multiples.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-sm font-medium text-muted-foreground">Schedine esistenti:</p>
+            <div className="space-y-3 mt-4">
+              <p className="text-sm font-medium text-muted-foreground">Schedine esistenti ({multiples.length}):</p>
               {multiples.map((multiple) => (
-                <Card key={multiple.id} className="overflow-hidden">
-                  <CardHeader className="py-3 bg-primary/5">
+                <Card key={multiple.id} className="overflow-hidden border-amber-500/30">
+                  <CardHeader className="py-3 bg-amber-500/10">
                     <div className="flex items-center justify-between">
                       <div>
                         <CardTitle className="text-sm">{multiple.name}</CardTitle>
@@ -659,11 +665,12 @@ export function AdminPage() {
                         )}
                       </div>
                       <Button 
-                        variant="ghost" 
-                        size="icon"
+                        variant="destructive" 
+                        size="sm"
                         onClick={() => handleDeleteMultiple(multiple.id)}
                       >
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Elimina
                       </Button>
                     </div>
                   </CardHeader>
