@@ -34,17 +34,37 @@ export function TournamentPage() {
   const fetchTournamentData = async () => {
     try {
       setLoading(true);
-      const [tournamentRes, roundsRes] = await Promise.all([
+      const [tournamentRes, roundsRes, allMatchesRes] = await Promise.all([
         axios.get(`${API}/tournaments/${tournamentId}`),
         axios.get(`${API}/rounds?tournament_id=${tournamentId}`),
+        axios.get(`${API}/matches?tournament_id=${tournamentId}`),
       ]);
       
       setTournament(tournamentRes.data);
-      setRounds(roundsRes.data);
+      const roundsData = roundsRes.data;
+      setRounds(roundsData);
       
-      // Select first round by default
-      if (roundsRes.data.length > 0) {
-        setSelectedRound(roundsRes.data[0].id);
+      // Find the most recent round with matches (highest order)
+      const allMatches = allMatchesRes.data;
+      
+      if (allMatches.length > 0 && roundsData.length > 0) {
+        // Get unique round IDs that have matches
+        const roundsWithMatches = [...new Set(allMatches.map(m => m.round_id))];
+        
+        // Find the round with highest order among those with matches
+        const activeRound = roundsData
+          .filter(r => roundsWithMatches.includes(r.id))
+          .sort((a, b) => b.order - a.order)[0];
+        
+        if (activeRound) {
+          setSelectedRound(activeRound.id);
+        } else {
+          // Fallback to first round
+          setSelectedRound(roundsData[0].id);
+        }
+      } else if (roundsData.length > 0) {
+        // No matches, select first round
+        setSelectedRound(roundsData[0].id);
       }
     } catch (error) {
       console.error('Error fetching tournament data:', error);
@@ -61,6 +81,9 @@ export function TournamentPage() {
       console.error('Error fetching matches:', error);
     }
   };
+
+  // Get current round name for display
+  const currentRound = rounds.find(r => r.id === selectedRound);
 
   if (loading) {
     return (
@@ -110,6 +133,13 @@ export function TournamentPage() {
         
         <h1 className="text-2xl font-bold">{tournament.name}</h1>
         <p className="text-white/80">{tournament.year}</p>
+        
+        {/* Current Round Badge */}
+        {currentRound && (
+          <div className="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-white/20 text-sm font-medium">
+            {currentRound.name}
+          </div>
+        )}
       </div>
 
       {/* Round Selector */}
