@@ -9,8 +9,8 @@ const tournaments = [
     id: 'australian-open',
     name: 'AO',
     fullName: 'Australian Open',
-    bgColor: 'bg-blue-600',
-    logo: null,
+    bgColor: 'bg-transparent',
+    logo: 'https://customer-assets.emergentagent.com/job_court-forecast-3/artifacts/d5kz6vcm_IMG_1716.png',
   },
   {
     id: 'roland-garros',
