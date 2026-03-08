@@ -3,6 +3,7 @@ import { useApp } from '../contexts/AppContext';
 import { Button } from '../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { MatchCard } from '../components/MatchCard';
+import { MultipleCard } from '../components/MultipleCard';
 import { ArrowLeft, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
@@ -18,6 +19,7 @@ export function TournamentPage() {
   const [tournament, setTournament] = useState(null);
   const [rounds, setRounds] = useState([]);
   const [matches, setMatches] = useState([]);
+  const [multiples, setMultiples] = useState([]);
   const [selectedRound, setSelectedRound] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -27,43 +29,45 @@ export function TournamentPage() {
 
   useEffect(() => {
     if (selectedRound) {
-      fetchMatches(selectedRound);
+      fetchMatchesAndMultiples(selectedRound);
     }
   }, [selectedRound]);
 
   const fetchTournamentData = async () => {
     try {
       setLoading(true);
-      const [tournamentRes, roundsRes, allMatchesRes] = await Promise.all([
+      const [tournamentRes, roundsRes, allMatchesRes, allMultiplesRes] = await Promise.all([
         axios.get(`${API}/tournaments/${tournamentId}`),
         axios.get(`${API}/rounds?tournament_id=${tournamentId}`),
         axios.get(`${API}/matches?tournament_id=${tournamentId}`),
+        axios.get(`${API}/multiples`),
       ]);
       
       setTournament(tournamentRes.data);
       const roundsData = roundsRes.data;
       setRounds(roundsData);
       
-      // Find the most recent round with matches (highest order)
+      // Find the most recent round with matches or multiples (highest order)
       const allMatches = allMatchesRes.data;
+      const allMultiples = allMultiplesRes.data.filter(m => m.tournament_id === tournamentId);
       
-      if (allMatches.length > 0 && roundsData.length > 0) {
-        // Get unique round IDs that have matches
-        const roundsWithMatches = [...new Set(allMatches.map(m => m.round_id))];
-        
-        // Find the round with highest order among those with matches
+      // Get unique round IDs that have content
+      const roundsWithMatches = [...new Set(allMatches.map(m => m.round_id))];
+      const roundsWithMultiples = [...new Set(allMultiples.map(m => m.round_id))];
+      const roundsWithContent = [...new Set([...roundsWithMatches, ...roundsWithMultiples])];
+      
+      if (roundsWithContent.length > 0 && roundsData.length > 0) {
+        // Find the round with highest order among those with content
         const activeRound = roundsData
-          .filter(r => roundsWithMatches.includes(r.id))
+          .filter(r => roundsWithContent.includes(r.id))
           .sort((a, b) => b.order - a.order)[0];
         
         if (activeRound) {
           setSelectedRound(activeRound.id);
         } else {
-          // Fallback to first round
           setSelectedRound(roundsData[0].id);
         }
       } else if (roundsData.length > 0) {
-        // No matches, select first round
         setSelectedRound(roundsData[0].id);
       }
     } catch (error) {
@@ -73,10 +77,14 @@ export function TournamentPage() {
     }
   };
 
-  const fetchMatches = async (roundId) => {
+  const fetchMatchesAndMultiples = async (roundId) => {
     try {
-      const response = await axios.get(`${API}/matches?round_id=${roundId}`);
-      setMatches(response.data);
+      const [matchesRes, multiplesRes] = await Promise.all([
+        axios.get(`${API}/matches?round_id=${roundId}`),
+        axios.get(`${API}/multiples?round_id=${roundId}`),
+      ]);
+      setMatches(matchesRes.data);
+      setMultiples(multiplesRes.data);
     } catch (error) {
       console.error('Error fetching matches:', error);
     }
@@ -84,6 +92,7 @@ export function TournamentPage() {
 
   // Get current round name for display
   const currentRound = rounds.find(r => r.id === selectedRound);
+  const hasContent = matches.length > 0 || multiples.length > 0;
 
   if (loading) {
     return (
@@ -165,16 +174,24 @@ export function TournamentPage() {
         </Select>
       </div>
 
-      {/* Matches List */}
+      {/* Content List */}
       <div className="px-4 py-4 space-y-3">
-        {matches.length === 0 ? (
+        {!hasContent ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">{t('noPredictions')}</p>
           </div>
         ) : (
-          matches.map((match, index) => (
-            <MatchCard key={match.id} match={match} index={index} />
-          ))
+          <>
+            {/* Multiples first */}
+            {multiples.map((multiple, index) => (
+              <MultipleCard key={multiple.id} multiple={multiple} index={index} />
+            ))}
+            
+            {/* Then single matches */}
+            {matches.map((match, index) => (
+              <MatchCard key={match.id} match={match} index={index + multiples.length} />
+            ))}
+          </>
         )}
       </div>
     </motion.div>

@@ -44,13 +44,15 @@ export function AdminPage() {
   const [newMatch, setNewMatch] = useState({ tournament_id: '', round_id: '', player1: '', player2: '', prediction: '' });
   
   // Multiple form states
-  const [newMultiple, setNewMultiple] = useState({ name: '', total_odds: '', bets: [] });
+  const [newMultiple, setNewMultiple] = useState({ name: '', total_odds: '', bets: [], tournament_id: '', round_id: '' });
   const [currentBet, setCurrentBet] = useState({ player1: '', player2: '', prediction: '', tournament_name: '' });
+  const [roundsForMultiple, setRoundsForMultiple] = useState([]);
 
   // Selected filters
   const [selectedTournamentForRounds, setSelectedTournamentForRounds] = useState('');
   const [selectedTournamentForMatches, setSelectedTournamentForMatches] = useState('');
   const [selectedRoundForMatches, setSelectedRoundForMatches] = useState('');
+  const [selectedTournamentForMultiple, setSelectedTournamentForMultiple] = useState('');
 
   useEffect(() => {
     if (isAdminAuth) {
@@ -75,6 +77,12 @@ export function AdminPage() {
       fetchMatches(selectedRoundForMatches);
     }
   }, [selectedRoundForMatches]);
+
+  useEffect(() => {
+    if (selectedTournamentForMultiple) {
+      fetchRoundsForMultiple(selectedTournamentForMultiple);
+    }
+  }, [selectedTournamentForMultiple]);
 
   const handleLogin = async () => {
     setLoading(true);
@@ -143,6 +151,17 @@ export function AdminPage() {
       setMatches(response.data);
     } catch (error) {
       console.error('Error fetching matches:', error);
+    }
+  };
+
+  const fetchRoundsForMultiple = async (tournamentId) => {
+    try {
+      const response = await axios.get(`${API}/rounds?tournament_id=${tournamentId}`);
+      setRoundsForMultiple(response.data);
+      // Reset round selection when tournament changes
+      setNewMultiple(prev => ({ ...prev, round_id: '' }));
+    } catch (error) {
+      console.error('Error fetching rounds:', error);
     }
   };
 
@@ -281,6 +300,14 @@ export function AdminPage() {
   };
 
   const handleCreateMultiple = async () => {
+    if (!newMultiple.tournament_id) {
+      toast.error('Seleziona un torneo');
+      return;
+    }
+    if (!newMultiple.round_id) {
+      toast.error('Seleziona un turno');
+      return;
+    }
     if (!newMultiple.name) {
       toast.error('Inserisci un nome per la schedina');
       return;
@@ -292,7 +319,9 @@ export function AdminPage() {
     
     try {
       await axios.post(`${API}/multiples`, newMultiple);
-      setNewMultiple({ name: '', total_odds: '', bets: [] });
+      setNewMultiple({ name: '', total_odds: '', bets: [], tournament_id: '', round_id: '' });
+      setSelectedTournamentForMultiple('');
+      setRoundsForMultiple([]);
       fetchAllData();
       toast.success('Schedina multipla creata!');
     } catch (error) {
@@ -489,6 +518,40 @@ export function AdminPage() {
               <CardTitle className="text-sm">Crea Schedina Multipla</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              {/* Tournament selection */}
+              <Select 
+                value={newMultiple.tournament_id} 
+                onValueChange={(v) => {
+                  setNewMultiple({ ...newMultiple, tournament_id: v, round_id: '' });
+                  setSelectedTournamentForMultiple(v);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Seleziona Torneo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tournaments.map((tournament) => (
+                    <SelectItem key={tournament.id} value={tournament.id}>{tournament.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Round selection */}
+              <Select 
+                value={newMultiple.round_id} 
+                onValueChange={(v) => setNewMultiple({ ...newMultiple, round_id: v })}
+                disabled={roundsForMultiple.length === 0}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={roundsForMultiple.length === 0 ? 'Seleziona prima un torneo' : 'Seleziona Turno'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {roundsForMultiple.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
               <Input
                 placeholder="Nome schedina (es: Schedina del 08/03)"
                 value={newMultiple.name}

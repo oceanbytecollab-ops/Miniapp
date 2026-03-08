@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 class TennisAPITester:
-    def __init__(self, base_url="https://court-forecast-3.preview.emergentagent.com"):
+    def __init__(self, base_url="https://prediction-hub-90.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0

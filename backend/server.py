@@ -144,6 +144,8 @@ class Multiple(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str  # e.g., "Schedina del 08/03"
+    tournament_id: Optional[str] = None  # Optional for legacy data
+    round_id: Optional[str] = None  # Optional for legacy data
     bets: List[MultipleBet] = []
     total_odds: Optional[str] = None  # e.g., "5.50"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -151,6 +153,8 @@ class Multiple(BaseModel):
 
 class MultipleCreate(BaseModel):
     name: str
+    tournament_id: str
+    round_id: str
     bets: List[MultipleBet] = []
     total_odds: Optional[str] = None
 
@@ -434,9 +438,13 @@ async def get_app_stats():
 # ==================== MULTIPLE (SCHEDINE) ====================
 
 @api_router.get("/multiples", response_model=List[Multiple])
-async def get_multiples(active_only: bool = False):
-    """Get all multiples, optionally only active ones"""
-    query = {"is_active": True} if active_only else {}
+async def get_multiples(active_only: bool = False, round_id: Optional[str] = None):
+    """Get all multiples, optionally filtered by round_id"""
+    query = {}
+    if active_only:
+        query["is_active"] = True
+    if round_id:
+        query["round_id"] = round_id
     multiples = await db.multiples.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
     for m in multiples:
         if isinstance(m.get('created_at'), str):
