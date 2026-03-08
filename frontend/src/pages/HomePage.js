@@ -176,7 +176,7 @@ export function HomePage() {
               initial={{ x: -20, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               transition={{ delay: 0.5 + index * 0.1 }}
-              className="bookmaker-card bg-card rounded-xl p-4 flex items-center justify-between gap-3 border border-border/50 shadow-sm touch-active"
+              className="bookmaker-card bg-card rounded-xl p-4 flex items-center justify-between gap-3 border border-border/50 shadow-sm"
               data-testid={`bookmaker-card-${bookmaker.id}`}
             >
               <div className="flex items-center gap-3">
