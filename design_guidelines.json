@@ -1,0 +1,137 @@
+{
+  "identity": {
+    "persona": "E1 - The Modern Sports Architect",
+    "mission": "Create a high-octane, professional mobile betting experience that feels like a premium native app inside Telegram.",
+    "principles": [
+      "Speed is Trust: Interactions must be instant (0.1s).",
+      "Data Density with Breathing Room: Show odds, scores, and names clearly but without clutter.",
+      "The 'Unlock' Dopamine: Making the prediction reveal feel like a reward.",
+      "Mobile-First Absolute: Every pixel must be reachable with a thumb."
+    ]
+  },
+  "typography": {
+    "font_family": {
+      "headings": "Inter, sans-serif",
+      "body": "Inter, sans-serif",
+      "data": "Roboto Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-2xl font-bold tracking-tight",
+      "h2": "text-xl font-bold tracking-tight",
+      "h3": "text-lg font-semibold",
+      "body": "text-sm font-normal leading-relaxed",
+      "caption": "text-xs font-medium text-muted-foreground",
+      "odds": "text-base font-bold font-mono"
+    }
+  },
+  "colors": {
+    "primary": {
+      "DEFAULT": "#0f5fd7",
+      "foreground": "#ffffff",
+      "hover": "#0c4ab5"
+    },
+    "secondary": {
+      "DEFAULT": "#0ea5e9",
+      "foreground": "#ffffff"
+    },
+    "background": {
+      "light": "#f8fafc",
+      "dark": "#020617"
+    },
+    "surface": {
+      "light": "#ffffff",
+      "dark": "#0f172a"
+    },
+    "accent": {
+      "success": "#22c55e",
+      "danger": "#ef4444",
+      "warning": "#f59e0b",
+      "vip": "#fbbf24"
+    },
+    "gradients": {
+      "brand": "bg-gradient-to-br from-[#0f5fd7] to-[#0ea5e9]",
+      "vip": "bg-gradient-to-r from-[#fbbf24] via-[#f59e0b] to-[#d97706]",
+      "surface_glass": "bg-white/10 backdrop-blur-md border border-white/20"
+    }
+  },
+  "layout": {
+    "structure": {
+      "container": "max-w-md mx-auto w-full min-h-screen relative overflow-hidden bg-background text-foreground transition-colors duration-300",
+      "sidebar": {
+        "position": "fixed inset-y-0 right-0 z-50 w-3/4 max-w-sm bg-background/95 backdrop-blur-xl border-l border-border shadow-2xl transform transition-transform duration-300",
+        "trigger": "absolute top-4 right-4 z-40"
+      },
+      "bottom_nav": "fixed bottom-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-lg border-t border-border h-16 flex items-center justify-around",
+      "header": "sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border/50 px-4 h-16 flex items-center justify-between"
+    },
+    "spacing": {
+      "page_padding": "px-4 py-6",
+      "card_gap": "gap-4",
+      "section_gap": "space-y-6"
+    }
+  },
+  "components": {
+    "MatchCard": {
+      "style": "bg-card text-card-foreground rounded-xl shadow-sm border border-border/50 p-4 relative overflow-hidden",
+      "locked_state": "blur-sm opacity-50 pointer-events-none",
+      "unlock_overlay": "absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/60 backdrop-blur-[2px] p-4 text-center"
+    },
+    "TournamentCard": {
+      "style": "relative h-32 rounded-xl overflow-hidden group cursor-pointer border border-border/50",
+      "image": "absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110",
+      "overlay": "absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 flex items-end"
+    },
+    "Button": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 rounded-lg font-medium transition-all active:scale-95 shadow-lg shadow-blue-500/20",
+      "outline": "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 rounded-lg font-medium transition-all active:scale-95",
+      "vip": "bg-gradient-to-r from-yellow-400 to-amber-600 text-white font-bold shadow-lg shadow-amber-500/20 h-10 px-4 py-2 rounded-lg animate-pulse hover:animate-none"
+    },
+    "Badge": {
+      "live": "bg-red-500/10 text-red-500 border-red-500/20 px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-full",
+      "finished": "bg-muted text-muted-foreground px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-full",
+      "upcoming": "bg-blue-500/10 text-blue-500 border-blue-500/20 px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-full"
+    }
+  },
+  "assets": {
+    "images": {
+      "tournaments": {
+        "australian_open": "https://images.unsplash.com/photo-1617144520113-88ae706a86eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwxfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85",
+        "roland_garros": "https://images.unsplash.com/photo-1637670035854-c33063582f0d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwzfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85",
+        "wimbledon": "https://images.unsplash.com/photo-1719762888013-6ae1e96d0eb8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHx3aW1ibGVkb24lMjBncmFzcyUyMHRlbm5pcyUyMGNvdXJ0fGVufDB8fHx8MTc3Mjk3NDI2MXww&ixlib=rb-4.1.0&q=85",
+        "us_open": "https://images.unsplash.com/photo-1584392282358-0334b7494872?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwyfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85",
+        "monte_carlo": "https://images.unsplash.com/photo-1604259011171-2343696f776b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwxfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85",
+        "indian_wells": "https://images.unsplash.com/photo-1761927055615-f59ae714385b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwzfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85"
+      },
+      "placeholders": {
+        "ads": "https://via.placeholder.com/320x180.png?text=Ad+Video+Placeholder",
+        "avatar": "https://ui.shadcn.com/avatars/01.png"
+      }
+    },
+    "icons": {
+      "library": "lucide-react",
+      "required": ["Menu", "X", "Home", "Trophy", "Crown", "CheckCircle", "Lock", "Unlock", "Play", "Pause", "Moon", "Sun", "Globe", "Send", "ChevronRight", "Search"]
+    }
+  },
+  "animations": {
+    "page_transition": {
+      "initial": { "opacity": 0, "y": 20 },
+      "animate": { "opacity": 1, "y": 0 },
+      "exit": { "opacity": 0, "y": -20 },
+      "transition": { "duration": 0.2 }
+    },
+    "sidebar": {
+      "initial": { "x": "100%" },
+      "animate": { "x": 0 },
+      "exit": { "x": "100%" },
+      "transition": { "type": "spring", "damping": 25, "stiffness": 200 }
+    }
+  },
+  "instructions_to_main_agent": [
+    "IMPORTANT: The environment uses Javascript (.js) files in /src, NOT Typescript (.tsx). Ignore any instructions to create .tsx files.",
+    "IMPORTANT: Do not assume standard 'shadcn' installation commands work. Use the provided components in /src/components/ui if they exist, or create simplified versions using Tailwind.",
+    "IMPORTANT: Implement the 'Dark/Light' toggle using Tailwind's 'dark' class on the HTML element. Save preference to localStorage.",
+    "IMPORTANT: Use 'framer-motion' for all slide-overs and page transitions. It is the key to the 'App-like' feel.",
+    "IMPORTANT: For the 'Ads Unlock', use a simple state (isLocked -> isWatching -> isUnlocked) with a timeout to simulate the video ad.",
+    "IMPORTANT: Bottom Navigation must be fixed at the bottom. Use 'pb-20' on the main content container to prevent overlap."
+  ]
+}
