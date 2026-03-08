@@ -18,8 +18,16 @@ export function UserWelcome() {
       data-testid="user-welcome"
     >
       {/* Avatar */}
-      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0f5fd7] to-[#0ea5e9] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-        {telegramUser.first_name?.[0]?.toUpperCase() || <User className="h-5 w-5" />}
+      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0f5fd7] to-[#0ea5e9] flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden">
+        {telegramUser.photo_url ? (
+          <img 
+            src={telegramUser.photo_url} 
+            alt={telegramUser.first_name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          telegramUser.first_name?.[0]?.toUpperCase() || <User className="h-5 w-5" />
+        )}
       </div>
 
       {/* User Info */}

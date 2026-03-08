@@ -41,6 +41,7 @@ export function TelegramProvider({ children }) {
             last_name: user.last_name || '',
             username: user.username || '',
             language_code: user.language_code || 'it',
+            photo_url: user.photo_url || '',
           };
           
           setTelegramUser(userData);
