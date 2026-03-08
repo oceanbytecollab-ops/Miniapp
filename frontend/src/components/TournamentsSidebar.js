@@ -30,8 +30,8 @@ const tournaments = [
     id: 'monte-carlo',
     name: 'MC',
     fullName: 'ATP Monte Carlo',
-    bgColor: 'bg-red-600',
-    logo: null,
+    bgColor: 'bg-white',
+    logo: 'https://customer-assets.emergentagent.com/job_court-forecast-3/artifacts/o2lpu5sx_IMG_1719.png',
   },
   {
     id: 'indian-wells',
