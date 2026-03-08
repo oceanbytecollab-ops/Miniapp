@@ -1,10 +1,37 @@
+import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { Moon, Sun, Globe, Send, Menu } from 'lucide-react';
 import { Button } from './ui/button';
 import { motion } from 'framer-motion';
 
 export function Header() {
+  const navigate = useNavigate();
   const { theme, toggleTheme, language, toggleLanguage, setSidebarOpen, t } = useApp();
+  const [clickCount, setClickCount] = useState(0);
+  const clickTimer = useRef(null);
+
+  const handleLogoClick = () => {
+    setClickCount(prev => {
+      const newCount = prev + 1;
+      
+      // Reset after 2 seconds of no clicks
+      if (clickTimer.current) {
+        clearTimeout(clickTimer.current);
+      }
+      clickTimer.current = setTimeout(() => {
+        setClickCount(0);
+      }, 2000);
+      
+      // Navigate to admin after 5 clicks
+      if (newCount >= 5) {
+        setClickCount(0);
+        navigate('/admin');
+      }
+      
+      return newCount;
+    });
+  };
 
   return (
     <header 
@@ -16,7 +43,9 @@ export function Header() {
         <motion.div
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0f5fd7] to-[#0ea5e9] flex items-center justify-center text-white font-bold text-sm"
+          onClick={handleLogoClick}
+          className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0f5fd7] to-[#0ea5e9] flex items-center justify-center text-white font-bold text-sm cursor-pointer select-none"
+          data-testid="logo-avatar"
         >
           AT
         </motion.div>
