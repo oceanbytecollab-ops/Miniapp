@@ -38,7 +38,7 @@ export function Header() {
       className="sticky top-0 z-30 bg-background/80 header-blur border-b border-border/50 px-4 h-14 flex items-center justify-between"
       data-testid="header"
     >
-      {/* Left - Avatar & Name */}
+      {/* Left - Avatar */}
       <div className="flex items-center gap-2">
         <motion.div
           whileHover={{ scale: 1.05 }}
@@ -49,7 +49,6 @@ export function Header() {
         >
           AT
         </motion.div>
-        <span className="font-semibold text-sm">{t('appName')}</span>
       </div>
 
       {/* Right - Controls */}
