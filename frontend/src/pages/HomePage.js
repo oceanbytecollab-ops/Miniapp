@@ -173,15 +173,15 @@ export function HomePage() {
         </motion.div>
 
         {/* Candlestick-style Chart */}
-        {bettingStats.chart_data.length > 0 && (
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="bg-card rounded-xl p-4 border border-border/50"
-          >
-            <h3 className="text-sm font-semibold mb-3">Storico Profitto</h3>
-            <div className="h-48">
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.4 }}
+          className="bg-card rounded-xl p-4 border border-border/50"
+        >
+          <h3 className="text-sm font-semibold mb-3">Storico Profitto</h3>
+          <div className="h-48">
+            {bettingStats.chart_data.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={bettingStats.chart_data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <XAxis 
@@ -226,9 +226,13 @@ export function HomePage() {
                   </Bar>
                 </ComposedChart>
               </ResponsiveContainer>
-            </div>
-          </motion.div>
-        )}
+            ) : (
+              <div className="h-full flex items-center justify-center border border-dashed border-border/50 rounded-lg">
+                <p className="text-muted-foreground text-sm">Nessun dato ancora</p>
+              </div>
+            )}
+          </div>
+        </motion.div>
       </section>
 
       {/* Bookmakers Section */}
