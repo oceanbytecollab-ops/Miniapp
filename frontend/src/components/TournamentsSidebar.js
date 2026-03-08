@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // 5 Slam tournaments with icons/images
 const tournaments = [
@@ -8,41 +9,37 @@ const tournaments = [
     id: 'australian-open',
     name: 'AO',
     fullName: 'Australian Open',
-    color: '#0078D4',
     bgColor: 'bg-blue-600',
   },
   {
     id: 'roland-garros',
     name: 'RG',
     fullName: 'Roland Garros',
-    color: '#D35400',
     bgColor: 'bg-orange-700',
   },
   {
     id: 'wimbledon',
     name: 'W',
     fullName: 'Wimbledon',
-    color: '#1E8449',
     bgColor: 'bg-green-700',
   },
   {
     id: 'monte-carlo',
     name: 'MC',
     fullName: 'ATP Monte Carlo',
-    color: '#E74C3C',
     bgColor: 'bg-red-600',
   },
   {
     id: 'indian-wells',
     name: 'IW',
     fullName: 'Indian Wells',
-    color: '#9B59B6',
     bgColor: 'bg-purple-600',
   },
 ];
 
 export function TournamentsSidebar({ tournamentsData }) {
   const navigate = useNavigate();
+  const [isOpen, setIsOpen] = useState(false);
 
   const handleTournamentClick = (tournamentName) => {
     // Find the tournament in data by name
@@ -53,43 +50,65 @@ export function TournamentsSidebar({ tournamentsData }) {
     if (tournament) {
       navigate(`/tournament/${tournament.id}`);
     } else {
-      // Navigate to pronostics page if not found
       navigate('/pronostics');
     }
+    
+    setIsOpen(false);
   };
 
   return (
-    <motion.div
-      initial={{ x: 50, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      transition={{ delay: 0.3, duration: 0.3 }}
-      className="fixed right-0 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2 py-3 px-1.5 bg-card/95 backdrop-blur-md rounded-l-xl border border-r-0 border-border shadow-lg"
-      data-testid="tournaments-sidebar"
-    >
-      {/* Arrow indicator */}
-      <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-10 bg-card/95 backdrop-blur-md rounded-l-lg flex items-center justify-center border border-r-0 border-border">
-        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-      </div>
+    <div className="fixed right-0 top-1/2 -translate-y-1/2 z-30" data-testid="tournaments-sidebar-container">
+      {/* Toggle Tab - Always visible */}
+      <motion.button
+        onClick={() => setIsOpen(!isOpen)}
+        className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-20 bg-primary rounded-l-xl flex items-center justify-center shadow-lg z-40"
+        whileTap={{ scale: 0.95 }}
+        data-testid="sidebar-toggle"
+        style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
+      >
+        <span className="text-white text-xs font-bold tracking-wider rotate-180 flex items-center gap-1">
+          {isOpen ? (
+            <ChevronRight className="h-4 w-4" />
+          ) : (
+            <ChevronLeft className="h-4 w-4" />
+          )}
+          TORNEI
+        </span>
+      </motion.button>
 
-      {tournaments.map((tournament, index) => (
-        <motion.button
-          key={tournament.id}
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.4 + index * 0.1 }}
-          onClick={() => handleTournamentClick(tournament.fullName)}
-          className={`w-12 h-12 rounded-xl ${tournament.bgColor} flex items-center justify-center text-white font-bold text-xs shadow-md hover:scale-110 transition-transform active:scale-95 relative group`}
-          data-testid={`sidebar-tournament-${tournament.id}`}
-          title={tournament.fullName}
-        >
-          {tournament.name}
-          
-          {/* Tooltip */}
-          <div className="absolute right-full mr-2 px-2 py-1 bg-popover text-popover-foreground text-xs font-medium rounded-md shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-            {tournament.fullName}
-          </div>
-        </motion.button>
-      ))}
-    </motion.div>
+      {/* Sidebar Panel */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ x: 100, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 100, opacity: 0 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 py-3 px-2 bg-card/95 backdrop-blur-md rounded-l-xl border border-r-0 border-border shadow-lg"
+            data-testid="tournaments-sidebar"
+          >
+            {tournaments.map((tournament, index) => (
+              <motion.button
+                key={tournament.id}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: index * 0.05 }}
+                onClick={() => handleTournamentClick(tournament.fullName)}
+                className={`w-12 h-12 rounded-xl ${tournament.bgColor} flex items-center justify-center text-white font-bold text-xs shadow-md hover:scale-110 transition-transform active:scale-95 relative group`}
+                data-testid={`sidebar-tournament-${tournament.id}`}
+                title={tournament.fullName}
+              >
+                {tournament.name}
+                
+                {/* Tooltip */}
+                <div className="absolute right-full mr-2 px-2 py-1 bg-popover text-popover-foreground text-xs font-medium rounded-md shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                  {tournament.fullName}
+                </div>
+              </motion.button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
