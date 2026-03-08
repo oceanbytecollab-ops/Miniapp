@@ -37,8 +37,8 @@ const tournaments = [
     id: 'indian-wells',
     name: 'IW',
     fullName: 'Indian Wells',
-    bgColor: 'bg-purple-600',
-    logo: null,
+    bgColor: 'bg-white',
+    logo: 'https://customer-assets.emergentagent.com/job_court-forecast-3/artifacts/6r6xmgv2_IMG_1717.webp',
   },
 ];
 
