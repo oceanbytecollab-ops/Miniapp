@@ -40,28 +40,11 @@ const defaultTournaments = [
 // Bookmaker data
 const bookmakers = [
   {
-    id: 'netbet',
-    name: 'NetBet',
-    bonus: '100% bonus fino a 2000€',
-    url: '#',
-  },
-  {
     id: 'eplay24',
     name: 'E-Play24',
     bonus: '100% fino a 1000€',
-    url: '#',
-  },
-  {
-    id: 'planetwin365',
-    name: 'Planetwin365',
-    bonus: '5€ bonus sul primo deposito',
-    url: '#',
-  },
-  {
-    id: 'sportaza',
-    name: 'Sportaza',
-    bonus: '100% fino a 150€',
-    url: '#',
+    url: 'https://eplay24.it/fwlink/account-registration?father=FTacetrading',
+    logo: 'https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/te1o9hwp_IMG_1526.jpeg',
   },
 ];
 
@@ -192,11 +175,15 @@ export function HomePage() {
               data-testid={`bookmaker-card-${bookmaker.id}`}
             >
               <div className="flex items-center gap-3">
-                {/* Logo placeholder */}
-                <div className="w-14 h-10 rounded-lg bg-muted flex items-center justify-center">
-                  <span className="text-xs font-bold text-muted-foreground">
-                    {bookmaker.name.slice(0, 2).toUpperCase()}
-                  </span>
+                {/* Logo */}
+                <div className="w-14 h-10 rounded-lg bg-white flex items-center justify-center overflow-hidden">
+                  {bookmaker.logo ? (
+                    <img src={bookmaker.logo} alt={bookmaker.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-xs font-bold text-muted-foreground">
+                      {bookmaker.name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                 </div>
                 <div>
                   <h3 className="font-semibold text-sm">{bookmaker.name}</h3>
