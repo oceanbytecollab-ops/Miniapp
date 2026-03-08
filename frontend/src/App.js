@@ -7,7 +7,6 @@ import { Sidebar } from "./components/Sidebar";
 import { HomePage } from "./pages/HomePage";
 import { PronosticsPage } from "./pages/PronosticsPage";
 import { TournamentPage } from "./pages/TournamentPage";
-import { VIPPage } from "./pages/VIPPage";
 import { AdminPage } from "./pages/AdminPage";
 import { Toaster } from "./components/ui/sonner";
 
@@ -21,7 +20,6 @@ function AppContent() {
           <Route path="/" element={<HomePage />} />
           <Route path="/pronostics" element={<PronosticsPage />} />
           <Route path="/tournament/:tournamentId" element={<TournamentPage />} />
-          <Route path="/vip" element={<VIPPage />} />
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
       </main>

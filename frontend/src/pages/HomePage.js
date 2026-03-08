@@ -1,7 +1,6 @@
-import { useNavigate } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { Button } from '../components/ui/button';
-import { ChevronRight, Trophy, Gift } from 'lucide-react';
+import { Send, Gift, TrendingUp, Target, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 // Bookmaker data
@@ -10,35 +9,41 @@ const bookmakers = [
     id: 'netbet',
     name: 'NetBet',
     bonus: '100% bonus fino a 2000€',
-    logo: 'https://via.placeholder.com/80x40.png?text=NetBet',
     url: '#',
   },
   {
     id: 'eplay24',
     name: 'E-Play24',
     bonus: '100% fino a 1000€',
-    logo: 'https://via.placeholder.com/80x40.png?text=E-Play24',
     url: '#',
   },
   {
     id: 'planetwin365',
     name: 'Planetwin365',
     bonus: '5€ bonus sul primo deposito',
-    logo: 'https://via.placeholder.com/80x40.png?text=PW365',
     url: '#',
   },
   {
     id: 'sportaza',
     name: 'Sportaza',
     bonus: '100% fino a 150€',
-    logo: 'https://via.placeholder.com/80x40.png?text=Sportaza',
     url: '#',
   },
 ];
 
+// Stats data
+const stats = [
+  { label: 'Win Rate', value: '78%', icon: Target, color: 'text-green-500' },
+  { label: 'ROI', value: '+24.5%', icon: TrendingUp, color: 'text-blue-500' },
+  { label: 'Pronostici', value: '156', icon: Trophy, color: 'text-amber-500' },
+];
+
 export function HomePage() {
-  const navigate = useNavigate();
-  const { t, setSidebarOpen } = useApp();
+  const { t } = useApp();
+
+  const handleTelegramClick = () => {
+    window.open('https://t.me/atproteam', '_blank');
+  };
 
   return (
     <motion.div
@@ -78,13 +83,38 @@ export function HomePage() {
         >
           <Button
             size="lg"
-            className="bg-gradient-to-r from-[#0f5fd7] to-[#0ea5e9] text-white font-semibold shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all animate-pulse-glow"
-            onClick={() => setSidebarOpen(true)}
-            data-testid="go-to-pronostics-btn"
+            className="bg-[#0088cc] hover:bg-[#0077b5] text-white font-semibold shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all"
+            onClick={handleTelegramClick}
+            data-testid="telegram-channel-btn"
           >
-            {t('goToPronostics')}
-            <ChevronRight className="ml-2 h-4 w-4" />
+            <Send className="mr-2 h-4 w-4" />
+            {t('followTelegram')}
           </Button>
+        </motion.div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="space-y-4">
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.35 }}
+          className="grid grid-cols-3 gap-3"
+        >
+          {stats.map((stat, index) => (
+            <motion.div
+              key={stat.label}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.4 + index * 0.1 }}
+              className="bg-card rounded-xl p-4 border border-border/50 text-center"
+              data-testid={`stat-${stat.label.toLowerCase().replace(' ', '-')}`}
+            >
+              <stat.icon className={`h-5 w-5 mx-auto mb-2 ${stat.color}`} />
+              <p className={`text-xl font-bold ${stat.color}`}>{stat.value}</p>
+              <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
+            </motion.div>
+          ))}
         </motion.div>
       </section>
 
@@ -101,7 +131,7 @@ export function HomePage() {
               key={bookmaker.id}
               initial={{ x: -20, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: 0.4 + index * 0.1 }}
+              transition={{ delay: 0.5 + index * 0.1 }}
               className="bookmaker-card bg-card rounded-xl p-4 flex items-center justify-between gap-3 border border-border/50 shadow-sm touch-active"
               data-testid={`bookmaker-card-${bookmaker.id}`}
             >

@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { AdUnlock } from './AdUnlock';
 
 export function MatchCard({ match, index }) {
-  const { t, isPredictionUnlocked, isVip } = useApp();
+  const { t, isPredictionUnlocked } = useApp();
   const isUnlocked = isPredictionUnlocked(match.id);
 
   return (
@@ -42,7 +42,7 @@ export function MatchCard({ match, index }) {
         <div className="flex-shrink-0 ml-2">
           <div 
             className={`px-3 py-2 rounded-lg bg-primary/10 border border-primary/20 min-w-[100px] text-center ${
-              !isUnlocked && !isVip ? 'prediction-locked' : ''
+              !isUnlocked ? 'prediction-locked' : ''
             }`}
           >
             <p className="text-[10px] uppercase text-muted-foreground font-medium mb-1">
@@ -55,8 +55,8 @@ export function MatchCard({ match, index }) {
         </div>
       </div>
 
-      {/* Ad Unlock Overlay */}
-      {!isVip && <AdUnlock matchId={match.id} />}
+      {/* Ad Unlock Overlay - always show for non-unlocked predictions */}
+      <AdUnlock matchId={match.id} />
     </motion.div>
   );
 }

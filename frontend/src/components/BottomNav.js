@@ -1,6 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
-import { Home, Trophy, Crown } from 'lucide-react';
+import { Home, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export function BottomNav() {
@@ -11,7 +11,6 @@ export function BottomNav() {
   const navItems = [
     { path: '/', icon: Home, label: t('home') },
     { path: '/pronostics', icon: Trophy, label: t('pronostics') },
-    { path: '/vip', icon: Crown, label: t('vip') },
   ];
 
   // Don't show on admin pages

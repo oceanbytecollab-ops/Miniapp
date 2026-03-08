@@ -8,32 +8,74 @@ import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// Default tournament images
-const defaultImages = {
-  'Australian Open': 'https://images.unsplash.com/photo-1617144520113-88ae706a86eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwxfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85',
-  'Roland Garros': 'https://images.unsplash.com/photo-1637670035854-c33063582f0d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwzfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85',
-  'Wimbledon': 'https://images.unsplash.com/photo-1719762888013-6ae1e96d0eb8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHx3aW1ibGVkb24lMjBncmFzcyUyMHRlbm5pcyUyMGNvdXJ0fGVufDB8fHx8MTc3Mjk3NDI2MXww&ixlib=rb-4.1.0&q=85',
-  'ATP Monte Carlo': 'https://images.unsplash.com/photo-1604259011171-2343696f776b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwxfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85',
-  'Indian Wells': 'https://images.unsplash.com/photo-1761927055615-f59ae714385b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwzfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85',
-};
+// Default 5 Grand Slam tournaments with images
+const defaultTournaments = [
+  {
+    name: 'Australian Open',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1617144520113-88ae706a86eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwxfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'Roland Garros',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1637670035854-c33063582f0d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwzfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'Wimbledon',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1719762888013-6ae1e96d0eb8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHx3aW1ibGVkb24lMjBncmFzcyUyMHRlbm5pcyUyMGNvdXJ0fGVufDB8fHx8MTc3Mjk3NDI2MXww&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'ATP Monte Carlo',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1604259011171-2343696f776b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwxfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'Indian Wells',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1761927055615-f59ae714385b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwzfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85',
+  },
+];
 
 export function Sidebar() {
   const navigate = useNavigate();
   const { sidebarOpen, setSidebarOpen, t } = useApp();
   const [tournaments, setTournaments] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (sidebarOpen) {
-      fetchTournaments();
+      fetchAndEnsureTournaments();
     }
   }, [sidebarOpen]);
 
-  const fetchTournaments = async () => {
+  const fetchAndEnsureTournaments = async () => {
+    setLoading(true);
     try {
+      // First fetch existing tournaments
       const response = await axios.get(`${API}/tournaments`);
-      setTournaments(response.data);
+      let existingTournaments = response.data;
+
+      // Check if we need to create default tournaments
+      if (existingTournaments.length === 0) {
+        // Create the 5 default tournaments
+        const createdTournaments = [];
+        for (const tournament of defaultTournaments) {
+          try {
+            const createResponse = await axios.post(`${API}/tournaments`, tournament);
+            createdTournaments.push(createResponse.data);
+          } catch (err) {
+            console.error('Error creating tournament:', err);
+          }
+        }
+        existingTournaments = createdTournaments;
+      }
+
+      setTournaments(existingTournaments);
     } catch (error) {
       console.error('Error fetching tournaments:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -43,7 +85,9 @@ export function Sidebar() {
   };
 
   const getImageUrl = (tournament) => {
-    return tournament.image_url || defaultImages[tournament.name] || defaultImages['Australian Open'];
+    // Find matching default tournament image
+    const defaultT = defaultTournaments.find(t => t.name === tournament.name);
+    return tournament.image_url || defaultT?.image_url || defaultTournaments[0].image_url;
   };
 
   return (
@@ -89,7 +133,11 @@ export function Sidebar() {
 
             {/* Tournament List */}
             <div className="p-4 space-y-3 overflow-y-auto max-h-[calc(100vh-64px)]">
-              {tournaments.length === 0 ? (
+              {loading ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="spinner" />
+                </div>
+              ) : tournaments.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">
                   {t('noData')}
                 </p>

@@ -12,6 +12,7 @@ const translations = {
     heroTitle: 'Pronostici Tennis Premium',
     heroDescription: 'Seleziona un torneo per vedere i pronostici aggiornati.',
     goToPronostics: 'Vai ai Pronostici',
+    followTelegram: 'Segui Canale Telegram',
     bonusBookmakers: 'Bonus Bookmakers',
     discoverNow: 'Scopri ora',
     
@@ -113,6 +114,7 @@ const translations = {
     heroTitle: 'Premium Tennis Predictions',
     heroDescription: 'Select a tournament to see the latest predictions.',
     goToPronostics: 'View Predictions',
+    followTelegram: 'Follow Telegram Channel',
     bonusBookmakers: 'Bookmaker Bonuses',
     discoverNow: 'Discover now',
     
@@ -225,22 +227,6 @@ export function AppProvider({ children }) {
     return 'it';
   });
 
-  // VIP status
-  const [isVip, setIsVip] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('isVip') === 'true';
-    }
-    return false;
-  });
-
-  // Telegram ID
-  const [telegramId, setTelegramId] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('telegramId') || '';
-    }
-    return '';
-  });
-
   // Admin auth
   const [isAdminAuth, setIsAdminAuth] = useState(false);
 
@@ -262,16 +248,6 @@ export function AppProvider({ children }) {
   useEffect(() => {
     localStorage.setItem('language', language);
   }, [language]);
-
-  // Save VIP status
-  useEffect(() => {
-    localStorage.setItem('isVip', isVip.toString());
-  }, [isVip]);
-
-  // Save Telegram ID
-  useEffect(() => {
-    localStorage.setItem('telegramId', telegramId);
-  }, [telegramId]);
 
   // Toggle theme
   const toggleTheme = () => {
@@ -295,7 +271,7 @@ export function AppProvider({ children }) {
 
   // Check if prediction is unlocked
   const isPredictionUnlocked = (matchId) => {
-    return isVip || unlockedPredictions.has(matchId);
+    return unlockedPredictions.has(matchId);
   };
 
   const value = {
@@ -309,12 +285,6 @@ export function AppProvider({ children }) {
     setLanguage,
     toggleLanguage,
     t,
-    
-    // VIP
-    isVip,
-    setIsVip,
-    telegramId,
-    setTelegramId,
     
     // Admin
     isAdminAuth,

@@ -5,7 +5,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Shield, Trophy, Users, Settings, Send, Trash2, Plus, LogOut } from 'lucide-react';
+import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -32,14 +32,12 @@ export function AdminPage() {
   const [tournaments, setTournaments] = useState([]);
   const [rounds, setRounds] = useState([]);
   const [matches, setMatches] = useState([]);
-  const [vipUsers, setVipUsers] = useState([]);
   const [settings, setSettings] = useState({ telegram_bot_token: '', telegram_channel_id: '' });
 
   // Form states
   const [newTournament, setNewTournament] = useState({ name: '', image_url: '', year: 2026 });
   const [newRound, setNewRound] = useState({ tournament_id: '', name: '', order: 1 });
   const [newMatch, setNewMatch] = useState({ tournament_id: '', round_id: '', player1: '', player2: '', prediction: '' });
-  const [newVipUser, setNewVipUser] = useState({ telegram_id: '', username: '' });
 
   // Selected filters
   const [selectedTournamentForRounds, setSelectedTournamentForRounds] = useState('');
@@ -92,13 +90,11 @@ export function AdminPage() {
 
   const fetchAllData = async () => {
     try {
-      const [tournamentsRes, vipUsersRes, settingsRes] = await Promise.all([
+      const [tournamentsRes, settingsRes] = await Promise.all([
         axios.get(`${API}/tournaments`),
-        axios.get(`${API}/vip-users`),
         axios.get(`${API}/settings`),
       ]);
       setTournaments(tournamentsRes.data);
-      setVipUsers(vipUsersRes.data);
       setSettings(settingsRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -211,28 +207,6 @@ export function AdminPage() {
     }
   };
 
-  const handleAddVipUser = async () => {
-    if (!newVipUser.telegram_id) return;
-    try {
-      await axios.post(`${API}/vip-users`, newVipUser);
-      setNewVipUser({ telegram_id: '', username: '' });
-      fetchAllData();
-      toast.success(t('success'));
-    } catch (error) {
-      toast.error(error.response?.data?.detail || t('error'));
-    }
-  };
-
-  const handleDeleteVipUser = async (id) => {
-    try {
-      await axios.delete(`${API}/vip-users/${id}`);
-      fetchAllData();
-      toast.success(t('success'));
-    } catch (error) {
-      toast.error(t('error'));
-    }
-  };
-
   const handleSaveSettings = async () => {
     try {
       await axios.put(`${API}/settings`, settings);
@@ -320,17 +294,13 @@ export function AdminPage() {
 
       {/* Tabs */}
       <Tabs defaultValue="tournaments" className="px-4 pt-4">
-        <TabsList className="grid grid-cols-4 w-full">
+        <TabsList className="grid grid-cols-3 w-full">
           <TabsTrigger value="tournaments" className="text-xs">
             <Trophy className="h-3 w-3 mr-1" />
             {t('tournaments')}
           </TabsTrigger>
           <TabsTrigger value="matches" className="text-xs">
             {t('matches')}
-          </TabsTrigger>
-          <TabsTrigger value="vip" className="text-xs">
-            <Users className="h-3 w-3 mr-1" />
-            VIP
           </TabsTrigger>
           <TabsTrigger value="settings" className="text-xs">
             <Settings className="h-3 w-3 mr-1" />
@@ -371,10 +341,10 @@ export function AdminPage() {
 
           {/* Existing Tournaments */}
           <div className="space-y-2">
-            {tournaments.map((t) => (
-              <div key={t.id} className="flex items-center justify-between bg-card p-3 rounded-lg border">
-                <span className="text-sm font-medium">{t.name} ({t.year})</span>
-                <Button variant="ghost" size="icon" onClick={() => handleDeleteTournament(t.id)}>
+            {tournaments.map((tournament) => (
+              <div key={tournament.id} className="flex items-center justify-between bg-card p-3 rounded-lg border">
+                <span className="text-sm font-medium">{tournament.name} ({tournament.year})</span>
+                <Button variant="ghost" size="icon" onClick={() => handleDeleteTournament(tournament.id)}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
               </div>
@@ -398,8 +368,8 @@ export function AdminPage() {
                   <SelectValue placeholder={t('selectTournament')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {tournaments.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  {tournaments.map((tournament) => (
+                    <SelectItem key={tournament.id} value={tournament.id}>{tournament.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -462,8 +432,8 @@ export function AdminPage() {
                   <SelectValue placeholder={t('selectTournament')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {tournaments.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  {tournaments.map((tournament) => (
+                    <SelectItem key={tournament.id} value={tournament.id}>{tournament.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -527,48 +497,6 @@ export function AdminPage() {
               ))}
             </div>
           )}
-        </TabsContent>
-
-        {/* VIP Tab */}
-        <TabsContent value="vip" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">{t('addVipUser')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Input
-                placeholder={t('telegramId')}
-                value={newVipUser.telegram_id}
-                onChange={(e) => setNewVipUser({ ...newVipUser, telegram_id: e.target.value })}
-                data-testid="vip-telegram-id-input"
-              />
-              <Input
-                placeholder={t('username')}
-                value={newVipUser.username}
-                onChange={(e) => setNewVipUser({ ...newVipUser, username: e.target.value })}
-              />
-              <Button onClick={handleAddVipUser} className="w-full" data-testid="add-vip-btn">
-                <Plus className="h-4 w-4 mr-2" />
-                {t('save')}
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Existing VIP Users */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">{t('vipUsers')} ({vipUsers.length})</p>
-            {vipUsers.map((u) => (
-              <div key={u.id} className="flex items-center justify-between bg-card p-3 rounded-lg border">
-                <div className="text-sm">
-                  <p className="font-medium">{u.username || 'User'}</p>
-                  <p className="text-muted-foreground text-xs">ID: {u.telegram_id}</p>
-                </div>
-                <Button variant="ghost" size="icon" onClick={() => handleDeleteVipUser(u.id)}>
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            ))}
-          </div>
         </TabsContent>
 
         {/* Settings Tab */}
