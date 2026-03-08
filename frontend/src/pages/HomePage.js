@@ -123,22 +123,13 @@ export function HomePage() {
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.1 }}
-          className="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-[#0f5fd7] to-[#0ea5e9] flex items-center justify-center shadow-lg shadow-blue-500/30"
+          className="w-full max-w-sm mx-auto"
         >
-          <Trophy className="h-10 w-10 text-white" />
-        </motion.div>
-
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.2 }}
-        >
-          <h1 className="text-2xl font-bold tracking-tight">
-            {t('heroTitle')}
-          </h1>
-          <p className="text-muted-foreground text-sm mt-2 max-w-xs mx-auto">
-            {t('heroDescription')}
-          </p>
+          <img 
+            src="https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/5cfn5n3o_CCD15575-8B54-4CDE-B321-2CA059EA95A4.png" 
+            alt="Pronostici Tennis"
+            className="w-full h-auto"
+          />
         </motion.div>
 
         <motion.div
