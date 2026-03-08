@@ -75,7 +75,7 @@ export function Header() {
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-[#0088cc]"
-          onClick={() => window.open('https://t.me/atproteam', '_blank')}
+          onClick={() => window.open('https://t.me/acebetrading', '_blank')}
           data-testid="telegram-button"
         >
           <Send className="h-4 w-4" />

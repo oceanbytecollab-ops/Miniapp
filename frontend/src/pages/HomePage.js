@@ -104,7 +104,7 @@ export function HomePage() {
   };
 
   const handleTelegramClick = () => {
-    window.open('https://t.me/atproteam', '_blank');
+    window.open('https://t.me/acebetrading', '_blank');
   };
 
   return (
