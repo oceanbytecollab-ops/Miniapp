@@ -318,13 +318,10 @@ export function AdminPage() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="tournaments" className="px-4 pt-4">
-        <TabsList className="grid grid-cols-4 w-full">
-          <TabsTrigger value="tournaments" className="text-xs">
-            <Trophy className="h-3 w-3 mr-1" />
-            {t('tournaments')}
-          </TabsTrigger>
+      <Tabs defaultValue="matches" className="px-4 pt-4">
+        <TabsList className="grid grid-cols-3 w-full">
           <TabsTrigger value="matches" className="text-xs">
+            <Trophy className="h-3 w-3 mr-1" />
             {t('matches')}
           </TabsTrigger>
           <TabsTrigger value="users" className="text-xs">
@@ -336,112 +333,6 @@ export function AdminPage() {
             {t('settings')}
           </TabsTrigger>
         </TabsList>
-
-        {/* Tournaments Tab */}
-        <TabsContent value="tournaments" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">{t('addTournament')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Input
-                placeholder={t('tournamentName')}
-                value={newTournament.name}
-                onChange={(e) => setNewTournament({ ...newTournament, name: e.target.value })}
-                data-testid="tournament-name-input"
-              />
-              <Input
-                placeholder={t('imageUrl')}
-                value={newTournament.image_url}
-                onChange={(e) => setNewTournament({ ...newTournament, image_url: e.target.value })}
-              />
-              <Input
-                type="number"
-                placeholder={t('year')}
-                value={newTournament.year}
-                onChange={(e) => setNewTournament({ ...newTournament, year: parseInt(e.target.value) })}
-              />
-              <Button onClick={handleAddTournament} className="w-full" data-testid="add-tournament-btn">
-                <Plus className="h-4 w-4 mr-2" />
-                {t('save')}
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Existing Tournaments */}
-          <div className="space-y-2">
-            {tournaments.map((tournament) => (
-              <div key={tournament.id} className="flex items-center justify-between bg-card p-3 rounded-lg border">
-                <span className="text-sm font-medium">{tournament.name} ({tournament.year})</span>
-                <Button variant="ghost" size="icon" onClick={() => handleDeleteTournament(tournament.id)}>
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            ))}
-          </div>
-
-          {/* Rounds Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">{t('addRound')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Select 
-                value={newRound.tournament_id} 
-                onValueChange={(v) => {
-                  setNewRound({ ...newRound, tournament_id: v });
-                  setSelectedTournamentForRounds(v);
-                }}
-              >
-                <SelectTrigger data-testid="round-tournament-select">
-                  <SelectValue placeholder={t('selectTournament')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {tournaments.map((tournament) => (
-                    <SelectItem key={tournament.id} value={tournament.id}>{tournament.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              
-              <Select 
-                value={newRound.name} 
-                onValueChange={(v) => {
-                  const round = defaultRounds.find(r => r.name === v);
-                  setNewRound({ ...newRound, name: v, order: round?.order || 1 });
-                }}
-              >
-                <SelectTrigger data-testid="round-name-select">
-                  <SelectValue placeholder={t('roundName')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {defaultRounds.map((r) => (
-                    <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              
-              <Button onClick={handleAddRound} className="w-full" data-testid="add-round-btn">
-                <Plus className="h-4 w-4 mr-2" />
-                {t('save')}
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Existing Rounds */}
-          {rounds.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">Turni esistenti:</p>
-              {rounds.map((r) => (
-                <div key={r.id} className="flex items-center justify-between bg-card p-3 rounded-lg border">
-                  <span className="text-sm">{r.name}</span>
-                  <Button variant="ghost" size="icon" onClick={() => handleDeleteRound(r.id)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </TabsContent>
 
         {/* Matches Tab */}
         <TabsContent value="matches" className="space-y-4 mt-4">
@@ -476,7 +367,7 @@ export function AdminPage() {
                 disabled={roundsForMatches.length === 0}
               >
                 <SelectTrigger data-testid="match-round-select">
-                  <SelectValue placeholder={roundsForMatches.length === 0 ? 'Nessun turno disponibile' : t('selectRound')} />
+                  <SelectValue placeholder={roundsForMatches.length === 0 ? 'Seleziona prima un torneo' : t('selectRound')} />
                 </SelectTrigger>
                 <SelectContent>
                   {roundsForMatches.map((r) => (
@@ -484,10 +375,6 @@ export function AdminPage() {
                   ))}
                 </SelectContent>
               </Select>
-
-              {newMatch.tournament_id && roundsForMatches.length === 0 && (
-                <p className="text-xs text-amber-500">⚠️ Prima crea i turni per questo torneo nella tab Tornei</p>
-              )}
 
               <Input
                 placeholder={t('player1')}
