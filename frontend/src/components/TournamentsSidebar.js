@@ -16,8 +16,8 @@ const tournaments = [
     id: 'roland-garros',
     name: 'RG',
     fullName: 'Roland Garros',
-    bgColor: 'bg-orange-700',
-    logo: null,
+    bgColor: 'bg-transparent',
+    logo: 'https://customer-assets.emergentagent.com/job_court-forecast-3/artifacts/62rlp5eb_IMG_1718.png',
   },
   {
     id: 'wimbledon',
