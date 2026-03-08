@@ -10,30 +10,35 @@ const tournaments = [
     name: 'AO',
     fullName: 'Australian Open',
     bgColor: 'bg-blue-600',
+    logo: null,
   },
   {
     id: 'roland-garros',
     name: 'RG',
     fullName: 'Roland Garros',
     bgColor: 'bg-orange-700',
+    logo: null,
   },
   {
     id: 'wimbledon',
     name: 'W',
     fullName: 'Wimbledon',
-    bgColor: 'bg-green-700',
+    bgColor: 'bg-transparent',
+    logo: 'https://customer-assets.emergentagent.com/job_court-forecast-3/artifacts/bakoudrs_IMG_1715.png',
   },
   {
     id: 'monte-carlo',
     name: 'MC',
     fullName: 'ATP Monte Carlo',
     bgColor: 'bg-red-600',
+    logo: null,
   },
   {
     id: 'indian-wells',
     name: 'IW',
     fullName: 'Indian Wells',
     bgColor: 'bg-purple-600',
+    logo: null,
   },
 ];
 
@@ -94,11 +99,19 @@ export function TournamentsSidebar({ tournamentsData }) {
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: index * 0.05 }}
                 onClick={() => handleTournamentClick(tournament.fullName)}
-                className={`w-12 h-12 rounded-xl ${tournament.bgColor} flex items-center justify-center text-white font-bold text-xs shadow-md hover:scale-110 transition-transform active:scale-95 relative group`}
+                className={`w-12 h-12 rounded-xl ${tournament.bgColor} flex items-center justify-center text-white font-bold text-xs shadow-md hover:scale-110 transition-transform active:scale-95 relative group overflow-hidden`}
                 data-testid={`sidebar-tournament-${tournament.id}`}
                 title={tournament.fullName}
               >
-                {tournament.name}
+                {tournament.logo ? (
+                  <img 
+                    src={tournament.logo} 
+                    alt={tournament.fullName}
+                    className="w-full h-full object-cover rounded-xl"
+                  />
+                ) : (
+                  tournament.name
+                )}
                 
                 {/* Tooltip */}
                 <div className="absolute right-full mr-2 px-2 py-1 bg-popover text-popover-foreground text-xs font-medium rounded-md shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
