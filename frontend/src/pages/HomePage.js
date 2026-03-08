@@ -87,7 +87,12 @@ export function HomePage() {
   };
 
   const handleTelegramClick = () => {
-    window.open('https://t.me/acebetrading', '_blank');
+    const tg = window.Telegram?.WebApp;
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink('https://t.me/acebetrading');
+    } else {
+      window.open('https://t.me/acebetrading', '_blank');
+    }
   };
 
   return (
@@ -195,7 +200,14 @@ export function HomePage() {
                 size="sm"
                 variant="outline"
                 className="flex-shrink-0 text-xs"
-                onClick={() => window.open(bookmaker.url, '_blank')}
+                onClick={() => {
+                  const tg = window.Telegram?.WebApp;
+                  if (tg?.openLink) {
+                    tg.openLink(bookmaker.url);
+                  } else {
+                    window.open(bookmaker.url, '_blank');
+                  }
+                }}
                 data-testid={`bookmaker-discover-${bookmaker.id}`}
               >
                 {t('discoverNow')}
