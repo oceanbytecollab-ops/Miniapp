@@ -1,33 +1,110 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* App specific styles */
+
+/* Match card locked blur effect */
+.prediction-locked {
+    filter: blur(6px);
+    user-select: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+/* Glass morphism effect */
+.glass {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.dark .glass {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.App-link {
-    color: #61dafb;
+/* Tournament card hover effect */
+.tournament-card-image {
+    transition: transform 0.5s ease;
 }
 
-@keyframes App-logo-spin {
+.tournament-card:hover .tournament-card-image {
+    transform: scale(1.1);
+}
+
+/* Bottom nav safe area */
+.bottom-nav {
+    padding-bottom: max(env(safe-area-inset-bottom, 0), 8px);
+}
+
+/* Ad video overlay */
+.ad-overlay {
+    background: linear-gradient(135deg, rgba(15, 95, 215, 0.95), rgba(14, 165, 233, 0.95));
+}
+
+/* Prediction reveal animation */
+@keyframes reveal {
     from {
-        transform: rotate(0deg);
+        opacity: 0;
+        transform: scale(0.8);
     }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.prediction-revealed {
+    animation: reveal 0.3s ease-out;
+}
+
+/* Touch feedback */
+.touch-active {
+    transition: transform 0.1s ease;
+}
+
+.touch-active:active {
+    transform: scale(0.97);
+}
+
+/* Header blur effect */
+.header-blur {
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* Sidebar overlay */
+.sidebar-overlay {
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+/* Bookmaker card gradient border */
+.bookmaker-card {
+    position: relative;
+    background: hsl(var(--card));
+}
+
+.bookmaker-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.5;
+}
+
+/* Loading spinner */
+.spinner {
+    border: 3px solid hsl(var(--muted));
+    border-top-color: hsl(var(--primary));
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
     to {
         transform: rotate(360deg);
     }

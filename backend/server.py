@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,10 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import httpx
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,52 +19,284 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
+# Create the main app
 app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+# ==================== MODELS ====================
+
+class Tournament(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    name: str
+    image_url: Optional[str] = None
+    year: int = 2026
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class TournamentCreate(BaseModel):
+    name: str
+    image_url: Optional[str] = None
+    year: int = 2026
 
-# Add your routes to the router instead of directly to app
+class Round(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    tournament_id: str
+    name: str
+    order: int
+
+class RoundCreate(BaseModel):
+    tournament_id: str
+    name: str
+    order: int
+
+class Match(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    tournament_id: str
+    round_id: str
+    player1: str
+    player2: str
+    prediction: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class MatchCreate(BaseModel):
+    tournament_id: str
+    round_id: str
+    player1: str
+    player2: str
+    prediction: str
+
+class VIPUser(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    telegram_id: str
+    username: Optional[str] = None
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class VIPUserCreate(BaseModel):
+    telegram_id: str
+    username: Optional[str] = None
+
+class AdminLogin(BaseModel):
+    password: str
+
+class TelegramNotification(BaseModel):
+    message: str
+    chat_id: Optional[str] = None
+
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = "app_settings"
+    telegram_bot_token: Optional[str] = None
+    telegram_channel_id: Optional[str] = None
+
+class SettingsUpdate(BaseModel):
+    telegram_bot_token: Optional[str] = None
+    telegram_channel_id: Optional[str] = None
+
+# ==================== ADMIN PASSWORD ====================
+ADMIN_PASSWORD = "Ownato123!"
+
+# ==================== API ROUTES ====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Tennis Predictions API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+# ==================== TOURNAMENTS ====================
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.get("/tournaments", response_model=List[Tournament])
+async def get_tournaments():
+    tournaments = await db.tournaments.find({}, {"_id": 0}).to_list(100)
+    for t in tournaments:
+        if isinstance(t.get('created_at'), str):
+            t['created_at'] = datetime.fromisoformat(t['created_at'])
+    return tournaments
+
+@api_router.get("/tournaments/{tournament_id}", response_model=Tournament)
+async def get_tournament(tournament_id: str):
+    tournament = await db.tournaments.find_one({"id": tournament_id}, {"_id": 0})
+    if not tournament:
+        raise HTTPException(status_code=404, detail="Tournament not found")
+    if isinstance(tournament.get('created_at'), str):
+        tournament['created_at'] = datetime.fromisoformat(tournament['created_at'])
+    return tournament
+
+@api_router.post("/tournaments", response_model=Tournament)
+async def create_tournament(input: TournamentCreate):
+    tournament = Tournament(**input.model_dump())
+    doc = tournament.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.tournaments.insert_one(doc)
+    return tournament
+
+@api_router.delete("/tournaments/{tournament_id}")
+async def delete_tournament(tournament_id: str):
+    result = await db.tournaments.delete_one({"id": tournament_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Tournament not found")
+    # Delete related rounds and matches
+    await db.rounds.delete_many({"tournament_id": tournament_id})
+    await db.matches.delete_many({"tournament_id": tournament_id})
+    return {"message": "Tournament deleted"}
+
+# ==================== ROUNDS ====================
+
+@api_router.get("/rounds", response_model=List[Round])
+async def get_rounds(tournament_id: Optional[str] = None):
+    query = {"tournament_id": tournament_id} if tournament_id else {}
+    rounds = await db.rounds.find(query, {"_id": 0}).sort("order", 1).to_list(100)
+    return rounds
+
+@api_router.post("/rounds", response_model=Round)
+async def create_round(input: RoundCreate):
+    round_obj = Round(**input.model_dump())
+    doc = round_obj.model_dump()
+    await db.rounds.insert_one(doc)
+    return round_obj
+
+@api_router.delete("/rounds/{round_id}")
+async def delete_round(round_id: str):
+    result = await db.rounds.delete_one({"id": round_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Round not found")
+    await db.matches.delete_many({"round_id": round_id})
+    return {"message": "Round deleted"}
+
+# ==================== MATCHES ====================
+
+@api_router.get("/matches", response_model=List[Match])
+async def get_matches(tournament_id: Optional[str] = None, round_id: Optional[str] = None):
+    query = {}
+    if tournament_id:
+        query["tournament_id"] = tournament_id
+    if round_id:
+        query["round_id"] = round_id
+    matches = await db.matches.find(query, {"_id": 0}).to_list(100)
+    for m in matches:
+        if isinstance(m.get('created_at'), str):
+            m['created_at'] = datetime.fromisoformat(m['created_at'])
+    return matches
+
+@api_router.post("/matches", response_model=Match)
+async def create_match(input: MatchCreate):
+    match = Match(**input.model_dump())
+    doc = match.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.matches.insert_one(doc)
+    return match
+
+@api_router.delete("/matches/{match_id}")
+async def delete_match(match_id: str):
+    result = await db.matches.delete_one({"id": match_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Match not found")
+    return {"message": "Match deleted"}
+
+# ==================== VIP USERS ====================
+
+@api_router.get("/vip-users", response_model=List[VIPUser])
+async def get_vip_users():
+    users = await db.vip_users.find({}, {"_id": 0}).to_list(100)
+    for u in users:
+        if isinstance(u.get('created_at'), str):
+            u['created_at'] = datetime.fromisoformat(u['created_at'])
+    return users
+
+@api_router.post("/vip-users", response_model=VIPUser)
+async def create_vip_user(input: VIPUserCreate):
+    # Check if user already exists
+    existing = await db.vip_users.find_one({"telegram_id": input.telegram_id}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="VIP user already exists")
+    user = VIPUser(**input.model_dump())
+    doc = user.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.vip_users.insert_one(doc)
+    return user
+
+@api_router.get("/vip-users/check/{telegram_id}")
+async def check_vip_status(telegram_id: str):
+    user = await db.vip_users.find_one({"telegram_id": telegram_id, "is_active": True}, {"_id": 0})
+    return {"is_vip": user is not None}
+
+@api_router.delete("/vip-users/{user_id}")
+async def delete_vip_user(user_id: str):
+    result = await db.vip_users.delete_one({"id": user_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="VIP user not found")
+    return {"message": "VIP user deleted"}
+
+# ==================== ADMIN ====================
+
+@api_router.post("/admin/login")
+async def admin_login(input: AdminLogin):
+    if input.password == ADMIN_PASSWORD:
+        return {"success": True, "token": "admin_authenticated"}
+    raise HTTPException(status_code=401, detail="Invalid password")
+
+# ==================== SETTINGS ====================
+
+@api_router.get("/settings", response_model=Settings)
+async def get_settings():
+    settings = await db.settings.find_one({"id": "app_settings"}, {"_id": 0})
+    if not settings:
+        return Settings()
+    return settings
+
+@api_router.put("/settings", response_model=Settings)
+async def update_settings(input: SettingsUpdate):
+    settings_data = input.model_dump(exclude_none=True)
+    settings_data["id"] = "app_settings"
+    await db.settings.update_one(
+        {"id": "app_settings"},
+        {"$set": settings_data},
+        upsert=True
+    )
+    updated = await db.settings.find_one({"id": "app_settings"}, {"_id": 0})
+    return updated
+
+# ==================== TELEGRAM NOTIFICATIONS ====================
+
+@api_router.post("/notify")
+async def send_telegram_notification(input: TelegramNotification):
+    settings = await db.settings.find_one({"id": "app_settings"}, {"_id": 0})
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    if not settings or not settings.get("telegram_bot_token"):
+        raise HTTPException(status_code=400, detail="Telegram bot token not configured")
     
-    return status_checks
+    chat_id = input.chat_id or settings.get("telegram_channel_id")
+    if not chat_id:
+        raise HTTPException(status_code=400, detail="Chat ID not provided")
+    
+    bot_token = settings["telegram_bot_token"]
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(url, json={
+                "chat_id": chat_id,
+                "text": input.message,
+                "parse_mode": "HTML"
+            })
+            if response.status_code != 200:
+                logger.error(f"Telegram API error: {response.text}")
+                raise HTTPException(status_code=500, detail="Failed to send Telegram notification")
+            return {"success": True, "message": "Notification sent"}
+    except Exception as e:
+        logger.error(f"Error sending Telegram notification: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -76,13 +308,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
