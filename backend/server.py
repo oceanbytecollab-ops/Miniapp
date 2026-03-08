@@ -169,7 +169,7 @@ class MultipleCreate(BaseModel):
     total_odds: Optional[str] = None
 
 # ==================== ADMIN PASSWORD ====================
-ADMIN_PASSWORD = "Ownato123!"
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'change_me_in_production')
 
 # ==================== API ROUTES ====================
 
@@ -181,7 +181,7 @@ async def root():
 
 @api_router.get("/tournaments", response_model=List[Tournament])
 async def get_tournaments():
-    tournaments = await db.tournaments.find({}, {"_id": 0}).to_list(100)
+    tournaments = await db.tournaments.find({}, {"_id": 0, "id": 1, "name": 1, "image_url": 1, "year": 1, "created_at": 1}).to_list(100)
     for t in tournaments:
         if isinstance(t.get('created_at'), str):
             t['created_at'] = datetime.fromisoformat(t['created_at'])
@@ -219,7 +219,7 @@ async def delete_tournament(tournament_id: str):
 @api_router.get("/rounds", response_model=List[Round])
 async def get_rounds(tournament_id: Optional[str] = None):
     query = {"tournament_id": tournament_id} if tournament_id else {}
-    rounds = await db.rounds.find(query, {"_id": 0}).sort("order", 1).to_list(100)
+    rounds = await db.rounds.find(query, {"_id": 0, "id": 1, "tournament_id": 1, "name": 1, "order": 1}).sort("order", 1).to_list(100)
     return rounds
 
 @api_router.post("/rounds", response_model=Round)
@@ -246,7 +246,7 @@ async def get_matches(tournament_id: Optional[str] = None, round_id: Optional[st
         query["tournament_id"] = tournament_id
     if round_id:
         query["round_id"] = round_id
-    matches = await db.matches.find(query, {"_id": 0}).to_list(100)
+    matches = await db.matches.find(query, {"_id": 0, "id": 1, "tournament_id": 1, "round_id": 1, "player1": 1, "player2": 1, "prediction": 1, "odds": 1, "stake": 1, "status": 1, "created_at": 1}).to_list(100)
     for m in matches:
         if isinstance(m.get('created_at'), str):
             m['created_at'] = datetime.fromisoformat(m['created_at'])
@@ -291,8 +291,8 @@ async def get_betting_stats():
     # Get all matches with results (won or lost)
     matches = await db.matches.find(
         {"status": {"$in": ["won", "lost"]}},
-        {"_id": 0}
-    ).sort("created_at", 1).to_list(1000)
+        {"_id": 0, "player1": 1, "player2": 1, "status": 1, "odds": 1, "stake": 1, "created_at": 1}
+    ).sort("created_at", 1).to_list(200)
     
     total_bets = 0
     won_bets = 0
@@ -357,7 +357,7 @@ async def get_betting_stats():
 
 @api_router.get("/vip-users", response_model=List[VIPUser])
 async def get_vip_users():
-    users = await db.vip_users.find({}, {"_id": 0}).to_list(100)
+    users = await db.vip_users.find({}, {"_id": 0, "id": 1, "telegram_id": 1, "username": 1, "is_active": 1, "created_at": 1}).to_list(100)
     for u in users:
         if isinstance(u.get('created_at'), str):
             u['created_at'] = datetime.fromisoformat(u['created_at'])
@@ -498,7 +498,7 @@ async def register_telegram_user(input: TelegramUserRegister):
 @api_router.get("/telegram-users", response_model=List[TelegramUser])
 async def get_telegram_users():
     """Get all registered Telegram users"""
-    users = await db.telegram_users.find({}, {"_id": 0}).sort("last_access", -1).to_list(1000)
+    users = await db.telegram_users.find({}, {"_id": 0, "id": 1, "telegram_id": 1, "first_name": 1, "last_name": 1, "username": 1, "access_count": 1, "first_access": 1, "last_access": 1}).sort("last_access", -1).to_list(100)
     for u in users:
         if isinstance(u.get('first_access'), str):
             u['first_access'] = datetime.fromisoformat(u['first_access'])
@@ -541,7 +541,7 @@ async def get_multiples(active_only: bool = False, round_id: Optional[str] = Non
         query["is_active"] = True
     if round_id:
         query["round_id"] = round_id
-    multiples = await db.multiples.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    multiples = await db.multiples.find(query, {"_id": 0, "id": 1, "name": 1, "tournament_id": 1, "round_id": 1, "bets": 1, "total_odds": 1, "created_at": 1, "is_active": 1}).sort("created_at", -1).to_list(100)
     for m in multiples:
         if isinstance(m.get('created_at'), str):
             m['created_at'] = datetime.fromisoformat(m['created_at'])
