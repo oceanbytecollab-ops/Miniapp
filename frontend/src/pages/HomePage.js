@@ -226,6 +226,41 @@ export function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Disclaimer Section */}
+      <section className="space-y-4 pt-6 border-t border-border/50">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8 }}
+          className="text-center space-y-4 text-muted-foreground text-xs leading-relaxed"
+          data-testid="disclaimer-section"
+        >
+          <p className="font-bold text-foreground text-sm">
+            Il gioco è vietato ai minori di 18 anni.
+          </p>
+          
+          <p>
+            Ricorda che le attività di gioco e scommessa possono comportare rischi economici e favorire l'insorgere di comportamenti compulsivi. Prima di partecipare, valuta sempre la tua situazione personale e finanziaria.
+          </p>
+          
+          <p>
+            Il gioco può causare dipendenza patologica: mantieni il controllo delle tue decisioni, imposta dei limiti e non considerare mai il gioco come una fonte di reddito o una soluzione ai problemi economici.
+          </p>
+          
+          <p>
+            Se senti di perdere il controllo o noti comportamenti a rischio, interrompi immediatamente l'attività e rivolgiti ai servizi di supporto dedicati alla prevenzione e al trattamento della dipendenza da gioco.
+          </p>
+          
+          <p className="font-bold text-foreground">
+            Gioca responsabilmente.
+          </p>
+          
+          <p className="italic text-muted-foreground">
+            Il divertimento deve sempre essere al primo posto.
+          </p>
+        </motion.div>
+      </section>
     </motion.div>
   );
 }
