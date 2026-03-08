@@ -1,9 +1,11 @@
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AppProvider } from "./contexts/AppContext";
+import { TelegramProvider } from "./contexts/TelegramContext";
 import { Header } from "./components/Header";
 import { BottomNav } from "./components/BottomNav";
 import { Sidebar } from "./components/Sidebar";
+import { UserWelcome } from "./components/UserWelcome";
 import { HomePage } from "./pages/HomePage";
 import { PronosticsPage } from "./pages/PronosticsPage";
 import { TournamentPage } from "./pages/TournamentPage";
@@ -14,6 +16,7 @@ function AppContent() {
   return (
     <div className="max-w-md mx-auto w-full min-h-screen relative bg-background text-foreground">
       <Header />
+      <UserWelcome />
       <Sidebar />
       <main className="pb-20">
         <Routes>
@@ -32,9 +35,11 @@ function AppContent() {
 function App() {
   return (
     <BrowserRouter>
-      <AppProvider>
-        <AppContent />
-      </AppProvider>
+      <TelegramProvider>
+        <AppProvider>
+          <AppContent />
+        </AppProvider>
+      </TelegramProvider>
     </BrowserRouter>
   );
 }

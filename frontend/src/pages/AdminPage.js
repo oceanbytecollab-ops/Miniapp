@@ -5,7 +5,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut } from 'lucide-react';
+import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut, Users, TrendingUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -33,6 +33,8 @@ export function AdminPage() {
   const [rounds, setRounds] = useState([]);
   const [matches, setMatches] = useState([]);
   const [settings, setSettings] = useState({ telegram_bot_token: '', telegram_channel_id: '' });
+  const [telegramUsers, setTelegramUsers] = useState([]);
+  const [appStats, setAppStats] = useState({ total_users: 0, total_accesses: 0, today_accesses: 0 });
 
   // Form states
   const [newTournament, setNewTournament] = useState({ name: '', image_url: '', year: 2026 });
@@ -90,12 +92,16 @@ export function AdminPage() {
 
   const fetchAllData = async () => {
     try {
-      const [tournamentsRes, settingsRes] = await Promise.all([
+      const [tournamentsRes, settingsRes, usersRes, statsRes] = await Promise.all([
         axios.get(`${API}/tournaments`),
         axios.get(`${API}/settings`),
+        axios.get(`${API}/telegram-users`),
+        axios.get(`${API}/telegram-users/stats`),
       ]);
       setTournaments(tournamentsRes.data);
       setSettings(settingsRes.data);
+      setTelegramUsers(usersRes.data);
+      setAppStats(statsRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
     }
@@ -294,13 +300,17 @@ export function AdminPage() {
 
       {/* Tabs */}
       <Tabs defaultValue="tournaments" className="px-4 pt-4">
-        <TabsList className="grid grid-cols-3 w-full">
+        <TabsList className="grid grid-cols-4 w-full">
           <TabsTrigger value="tournaments" className="text-xs">
             <Trophy className="h-3 w-3 mr-1" />
             {t('tournaments')}
           </TabsTrigger>
           <TabsTrigger value="matches" className="text-xs">
             {t('matches')}
+          </TabsTrigger>
+          <TabsTrigger value="users" className="text-xs">
+            <Users className="h-3 w-3 mr-1" />
+            Utenti
           </TabsTrigger>
           <TabsTrigger value="settings" className="text-xs">
             <Settings className="h-3 w-3 mr-1" />
@@ -531,6 +541,70 @@ export function AdminPage() {
                   Test
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Users Tab */}
+        <TabsContent value="users" className="space-y-4 mt-4">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-3 gap-3">
+            <Card>
+              <CardContent className="p-4 text-center">
+                <Users className="h-5 w-5 mx-auto mb-2 text-primary" />
+                <p className="text-2xl font-bold text-primary">{appStats.total_users}</p>
+                <p className="text-xs text-muted-foreground">Utenti Totali</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <TrendingUp className="h-5 w-5 mx-auto mb-2 text-green-500" />
+                <p className="text-2xl font-bold text-green-500">{appStats.total_accesses}</p>
+                <p className="text-xs text-muted-foreground">Accessi Totali</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <TrendingUp className="h-5 w-5 mx-auto mb-2 text-amber-500" />
+                <p className="text-2xl font-bold text-amber-500">{appStats.today_accesses}</p>
+                <p className="text-xs text-muted-foreground">Oggi</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Users List */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Utenti Registrati ({telegramUsers.length})</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 max-h-80 overflow-y-auto">
+              {telegramUsers.length === 0 ? (
+                <p className="text-center text-muted-foreground py-4">Nessun utente registrato</p>
+              ) : (
+                telegramUsers.map((user) => (
+                  <div key={user.id} className="flex items-center justify-between bg-muted/50 p-3 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                        {user.first_name?.[0]?.toUpperCase() || '?'}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">
+                          {user.first_name} {user.last_name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          @{user.username || 'N/A'} • ID: {user.telegram_id}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs font-medium text-primary">{user.access_count} accessi</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {new Date(user.last_access).toLocaleDateString('it-IT')}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
         </TabsContent>

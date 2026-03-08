@@ -105,6 +105,32 @@ class SettingsUpdate(BaseModel):
     telegram_bot_token: Optional[str] = None
     telegram_channel_id: Optional[str] = None
 
+# ==================== TELEGRAM USERS ====================
+
+class TelegramUser(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    telegram_id: str
+    first_name: str = ""
+    last_name: str = ""
+    username: str = ""
+    language_code: str = "it"
+    first_access: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_access: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    access_count: int = 1
+
+class TelegramUserRegister(BaseModel):
+    telegram_id: str
+    first_name: str = ""
+    last_name: str = ""
+    username: str = ""
+    language_code: str = "it"
+
+class AppStats(BaseModel):
+    total_users: int
+    total_accesses: int
+    today_accesses: int
+
 # ==================== ADMIN PASSWORD ====================
 ADMIN_PASSWORD = "Ownato123!"
 
@@ -297,6 +323,90 @@ async def send_telegram_notification(input: TelegramNotification):
     except Exception as e:
         logger.error(f"Error sending Telegram notification: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+# ==================== TELEGRAM USERS (WebApp Auth) ====================
+
+@api_router.post("/telegram-users/register", response_model=TelegramUser)
+async def register_telegram_user(input: TelegramUserRegister):
+    """Register or update a Telegram user when they open the mini app"""
+    existing = await db.telegram_users.find_one({"telegram_id": input.telegram_id}, {"_id": 0})
+    
+    now = datetime.now(timezone.utc)
+    
+    if existing:
+        # User exists - update last_access and increment access_count
+        await db.telegram_users.update_one(
+            {"telegram_id": input.telegram_id},
+            {
+                "$set": {
+                    "last_access": now.isoformat(),
+                    "first_name": input.first_name,
+                    "last_name": input.last_name,
+                    "username": input.username,
+                    "language_code": input.language_code,
+                },
+                "$inc": {"access_count": 1}
+            }
+        )
+        updated = await db.telegram_users.find_one({"telegram_id": input.telegram_id}, {"_id": 0})
+        if isinstance(updated.get('first_access'), str):
+            updated['first_access'] = datetime.fromisoformat(updated['first_access'])
+        if isinstance(updated.get('last_access'), str):
+            updated['last_access'] = datetime.fromisoformat(updated['last_access'])
+        return updated
+    else:
+        # New user - create record
+        user = TelegramUser(
+            telegram_id=input.telegram_id,
+            first_name=input.first_name,
+            last_name=input.last_name,
+            username=input.username,
+            language_code=input.language_code,
+            first_access=now,
+            last_access=now,
+            access_count=1
+        )
+        doc = user.model_dump()
+        doc['first_access'] = doc['first_access'].isoformat()
+        doc['last_access'] = doc['last_access'].isoformat()
+        await db.telegram_users.insert_one(doc)
+        return user
+
+@api_router.get("/telegram-users", response_model=List[TelegramUser])
+async def get_telegram_users():
+    """Get all registered Telegram users"""
+    users = await db.telegram_users.find({}, {"_id": 0}).sort("last_access", -1).to_list(1000)
+    for u in users:
+        if isinstance(u.get('first_access'), str):
+            u['first_access'] = datetime.fromisoformat(u['first_access'])
+        if isinstance(u.get('last_access'), str):
+            u['last_access'] = datetime.fromisoformat(u['last_access'])
+    return users
+
+@api_router.get("/telegram-users/stats", response_model=AppStats)
+async def get_app_stats():
+    """Get app statistics: total users, total accesses"""
+    # Count total users
+    total_users = await db.telegram_users.count_documents({})
+    
+    # Sum all access_count
+    pipeline = [
+        {"$group": {"_id": None, "total": {"$sum": "$access_count"}}}
+    ]
+    result = await db.telegram_users.aggregate(pipeline).to_list(1)
+    total_accesses = result[0]["total"] if result else 0
+    
+    # Count today's accesses (users who accessed today)
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_accesses = await db.telegram_users.count_documents({
+        "last_access": {"$gte": today_start.isoformat()}
+    })
+    
+    return AppStats(
+        total_users=total_users,
+        total_accesses=total_accesses,
+        today_accesses=today_accesses
+    )
 
 # Include the router in the main app
 app.include_router(api_router)
