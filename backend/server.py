@@ -67,6 +67,9 @@ class Match(BaseModel):
     player1: str
     player2: str
     prediction: str
+    odds: Optional[float] = None  # Quota (es: 1.85)
+    stake: Optional[float] = None  # Puntata in euro
+    status: str = "pending"  # pending, won, lost
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class MatchCreate(BaseModel):
@@ -75,6 +78,13 @@ class MatchCreate(BaseModel):
     player1: str
     player2: str
     prediction: str
+    odds: Optional[float] = None
+    stake: Optional[float] = None
+
+class MatchUpdate(BaseModel):
+    status: Optional[str] = None
+    odds: Optional[float] = None
+    stake: Optional[float] = None
 
 class VIPUser(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -256,6 +266,92 @@ async def delete_match(match_id: str):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Match not found")
     return {"message": "Match deleted"}
+
+@api_router.put("/matches/{match_id}", response_model=Match)
+async def update_match(match_id: str, input: MatchUpdate):
+    update_data = {k: v for k, v in input.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No data to update")
+    
+    result = await db.matches.update_one(
+        {"id": match_id},
+        {"$set": update_data}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Match not found")
+    
+    updated = await db.matches.find_one({"id": match_id}, {"_id": 0})
+    if isinstance(updated.get('created_at'), str):
+        updated['created_at'] = datetime.fromisoformat(updated['created_at'])
+    return updated
+
+@api_router.get("/stats/betting")
+async def get_betting_stats():
+    """Get betting statistics for the candlestick chart"""
+    # Get all matches with results (won or lost)
+    matches = await db.matches.find(
+        {"status": {"$in": ["won", "lost"]}},
+        {"_id": 0}
+    ).sort("created_at", 1).to_list(1000)
+    
+    total_bets = 0
+    won_bets = 0
+    lost_bets = 0
+    total_stake = 0.0
+    total_profit = 0.0
+    cumulative_profit = 0.0
+    
+    # Data for candlestick chart (each bet is a data point)
+    chart_data = []
+    
+    for match in matches:
+        if isinstance(match.get('created_at'), str):
+            match['created_at'] = datetime.fromisoformat(match['created_at'])
+        
+        stake = match.get('stake', 0) or 0
+        odds = match.get('odds', 0) or 0
+        status = match.get('status', 'pending')
+        
+        if stake > 0:
+            total_bets += 1
+            total_stake += stake
+            
+            if status == 'won':
+                won_bets += 1
+                profit = (odds * stake) - stake  # Profitto netto
+                cumulative_profit += profit
+            elif status == 'lost':
+                lost_bets += 1
+                profit = -stake  # Perdita
+                cumulative_profit += profit
+            else:
+                profit = 0
+            
+            # Add data point for chart
+            chart_data.append({
+                "date": match['created_at'].isoformat(),
+                "match": f"{match.get('player1', '')} vs {match.get('player2', '')}",
+                "status": status,
+                "stake": stake,
+                "odds": odds,
+                "profit": round(profit, 2),
+                "cumulative": round(cumulative_profit, 2)
+            })
+    
+    # Calculate ROI and win rate
+    win_rate = (won_bets / total_bets * 100) if total_bets > 0 else 0
+    roi = (cumulative_profit / total_stake * 100) if total_stake > 0 else 0
+    
+    return {
+        "total_bets": total_bets,
+        "won_bets": won_bets,
+        "lost_bets": lost_bets,
+        "win_rate": round(win_rate, 1),
+        "total_stake": round(total_stake, 2),
+        "total_profit": round(cumulative_profit, 2),
+        "roi": round(roi, 1),
+        "chart_data": chart_data
+    }
 
 # ==================== VIP USERS ====================
 

@@ -5,6 +5,7 @@ import { TournamentsSidebar } from '../components/TournamentsSidebar';
 import { Send, Gift, TrendingUp, Target, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
+import { ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -48,20 +49,33 @@ const bookmakers = [
   },
 ];
 
-// Stats data
-const stats = [
-  { label: 'Win Rate', value: '78%', icon: Target, color: 'text-green-500' },
-  { label: 'ROI', value: '+24.5%', icon: TrendingUp, color: 'text-blue-500' },
-  { label: 'Pronostici', value: '156', icon: Trophy, color: 'text-amber-500' },
-];
-
 export function HomePage() {
   const { t } = useApp();
   const [tournaments, setTournaments] = useState([]);
+  const [bettingStats, setBettingStats] = useState({
+    total_bets: 0,
+    won_bets: 0,
+    lost_bets: 0,
+    win_rate: 0,
+    total_stake: 0,
+    total_profit: 0,
+    roi: 0,
+    chart_data: []
+  });
 
   useEffect(() => {
     fetchAndEnsureTournaments();
+    fetchBettingStats();
   }, []);
+
+  const fetchBettingStats = async () => {
+    try {
+      const response = await axios.get(`${API}/stats/betting`);
+      setBettingStats(response.data);
+    } catch (error) {
+      console.error('Error fetching betting stats:', error);
+    }
+  };
 
   const fetchAndEnsureTournaments = async () => {
     try {
@@ -137,29 +151,111 @@ export function HomePage() {
         </motion.div>
       </section>
 
-      {/* Stats Section */}
+      {/* Stats Section - Candlestick Chart */}
       <section className="space-y-4">
+        {/* Stats Cards */}
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.35 }}
           className="grid grid-cols-3 gap-3"
         >
-          {stats.map((stat, index) => (
-            <motion.div
-              key={stat.label}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.4 + index * 0.1 }}
-              className="bg-card rounded-xl p-4 border border-border/50 text-center"
-              data-testid={`stat-${stat.label.toLowerCase().replace(' ', '-')}`}
-            >
-              <stat.icon className={`h-5 w-5 mx-auto mb-2 ${stat.color}`} />
-              <p className={`text-xl font-bold ${stat.color}`}>{stat.value}</p>
-              <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
-            </motion.div>
-          ))}
+          <div className="bg-card rounded-xl p-4 border border-border/50 text-center">
+            <Target className="h-5 w-5 mx-auto mb-2 text-green-500" />
+            <p className="text-xl font-bold text-green-500">{bettingStats.win_rate}%</p>
+            <p className="text-xs text-muted-foreground mt-1">Win Rate</p>
+          </div>
+          <div className="bg-card rounded-xl p-4 border border-border/50 text-center">
+            <TrendingUp className="h-5 w-5 mx-auto mb-2 text-blue-500" />
+            <p className={`text-xl font-bold ${bettingStats.roi >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
+              {bettingStats.roi >= 0 ? '+' : ''}{bettingStats.roi}%
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">ROI</p>
+          </div>
+          <div className="bg-card rounded-xl p-4 border border-border/50 text-center">
+            <Trophy className="h-5 w-5 mx-auto mb-2 text-amber-500" />
+            <p className="text-xl font-bold text-amber-500">{bettingStats.total_bets}</p>
+            <p className="text-xs text-muted-foreground mt-1">Pronostici</p>
+          </div>
         </motion.div>
+
+        {/* Profit Display */}
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.4 }}
+          className="bg-card rounded-xl p-4 border border-border/50"
+        >
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-muted-foreground">Profitto Totale</span>
+            <span className={`text-2xl font-bold ${bettingStats.total_profit >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+              {bettingStats.total_profit >= 0 ? '+' : ''}€{bettingStats.total_profit.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex gap-4 text-xs text-muted-foreground">
+            <span>Vinte: <span className="text-green-500 font-medium">{bettingStats.won_bets}</span></span>
+            <span>Perse: <span className="text-red-500 font-medium">{bettingStats.lost_bets}</span></span>
+            <span>Stake: €{bettingStats.total_stake.toFixed(2)}</span>
+          </div>
+        </motion.div>
+
+        {/* Candlestick-style Chart */}
+        {bettingStats.chart_data.length > 0 && (
+          <motion.div
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.45 }}
+            className="bg-card rounded-xl p-4 border border-border/50"
+          >
+            <h3 className="text-sm font-semibold mb-3">Storico Profitto</h3>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={bettingStats.chart_data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <XAxis 
+                    dataKey="match" 
+                    tick={false}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                  />
+                  <YAxis 
+                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                    tickFormatter={(value) => `€${value}`}
+                  />
+                  <Tooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0].payload;
+                        return (
+                          <div className="bg-popover border border-border rounded-lg p-2 shadow-lg text-xs">
+                            <p className="font-semibold">{data.match}</p>
+                            <p className={data.status === 'won' ? 'text-green-500' : 'text-red-500'}>
+                              {data.status === 'won' ? '✅ Vinta' : '❌ Persa'}
+                            </p>
+                            <p>Quota: {data.odds} | Stake: €{data.stake}</p>
+                            <p className={data.profit >= 0 ? 'text-green-500' : 'text-red-500'}>
+                              Profitto: {data.profit >= 0 ? '+' : ''}€{data.profit}
+                            </p>
+                            <p className="text-muted-foreground">Cumulativo: €{data.cumulative}</p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <ReferenceLine y={0} stroke="hsl(var(--border))" strokeDasharray="3 3" />
+                  <Bar dataKey="profit" radius={[2, 2, 0, 0]}>
+                    {bettingStats.chart_data.map((entry, index) => (
+                      <Cell 
+                        key={`cell-${index}`} 
+                        fill={entry.status === 'won' ? '#22c55e' : '#ef4444'}
+                      />
+                    ))}
+                  </Bar>
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </motion.div>
+        )}
       </section>
 
       {/* Bookmakers Section */}

@@ -5,7 +5,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut, Users, TrendingUp, Layers } from 'lucide-react';
+import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut, Users, TrendingUp, Layers, Check, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -41,7 +41,7 @@ export function AdminPage() {
   // Form states
   const [newTournament, setNewTournament] = useState({ name: '', image_url: '', year: 2026 });
   const [newRound, setNewRound] = useState({ tournament_id: '', name: '', order: 1 });
-  const [newMatch, setNewMatch] = useState({ tournament_id: '', round_id: '', player1: '', player2: '', prediction: '' });
+  const [newMatch, setNewMatch] = useState({ tournament_id: '', round_id: '', player1: '', player2: '', prediction: '', odds: '', stake: '' });
   
   // Multiple form states
   const [newMultiple, setNewMultiple] = useState({ name: '', total_odds: '', bets: [], tournament_id: '', round_id: '' });
@@ -225,8 +225,13 @@ export function AdminPage() {
     }
     
     try {
-      await axios.post(`${API}/matches`, newMatch);
-      setNewMatch({ ...newMatch, player1: '', player2: '', prediction: '' });
+      const matchData = {
+        ...newMatch,
+        odds: newMatch.odds ? parseFloat(newMatch.odds) : null,
+        stake: newMatch.stake ? parseFloat(newMatch.stake) : null,
+      };
+      await axios.post(`${API}/matches`, matchData);
+      setNewMatch({ ...newMatch, player1: '', player2: '', prediction: '', odds: '', stake: '' });
       if (selectedRoundForMatches) fetchMatches(selectedRoundForMatches);
       
       // Send notification
@@ -255,6 +260,16 @@ export function AdminPage() {
       toast.success(t('success'));
     } catch (error) {
       toast.error(t('error'));
+    }
+  };
+
+  const handleUpdateMatchStatus = async (matchId, status) => {
+    try {
+      await axios.put(`${API}/matches/${matchId}`, { status });
+      if (selectedRoundForMatches) fetchMatches(selectedRoundForMatches);
+      toast.success(status === 'won' ? 'Partita segnata come VINTA!' : 'Partita segnata come PERSA');
+    } catch (error) {
+      toast.error('Errore nell\'aggiornamento');
     }
   };
 
@@ -485,6 +500,22 @@ export function AdminPage() {
                 onChange={(e) => setNewMatch({ ...newMatch, prediction: e.target.value })}
                 data-testid="match-prediction-input"
               />
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  placeholder="Quota (es: 1.85)"
+                  type="number"
+                  step="0.01"
+                  value={newMatch.odds}
+                  onChange={(e) => setNewMatch({ ...newMatch, odds: e.target.value })}
+                />
+                <Input
+                  placeholder="Puntata € (es: 10)"
+                  type="number"
+                  step="0.01"
+                  value={newMatch.stake}
+                  onChange={(e) => setNewMatch({ ...newMatch, stake: e.target.value })}
+                />
+              </div>
               <Button onClick={handleAddMatch} className="w-full" data-testid="add-match-btn">
                 <Plus className="h-4 w-4 mr-2" />
                 {t('save')}
@@ -497,20 +528,59 @@ export function AdminPage() {
             <div className="space-y-2 mt-4">
               <p className="text-sm font-medium text-muted-foreground">Partite esistenti ({matches.length}):</p>
               {matches.map((m) => (
-                <div key={m.id} className="flex items-center justify-between bg-card p-3 rounded-lg border border-border">
-                  <div className="text-sm flex-1">
-                    <p className="font-medium">{m.player1} vs {m.player2}</p>
-                    <p className="text-primary text-xs">{m.prediction}</p>
+                <div key={m.id} className="bg-card p-3 rounded-lg border border-border">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-sm flex-1">
+                      <p className="font-medium">{m.player1} vs {m.player2}</p>
+                      <p className="text-primary text-xs">{m.prediction}</p>
+                      {(m.odds || m.stake) && (
+                        <p className="text-muted-foreground text-xs mt-1">
+                          {m.odds && `Quota: ${m.odds}`} {m.stake && `| Puntata: €${m.stake}`}
+                        </p>
+                      )}
+                    </div>
+                    {/* Status Badge */}
+                    <div className={`px-2 py-1 rounded text-xs font-medium ${
+                      m.status === 'won' ? 'bg-green-500/20 text-green-500' :
+                      m.status === 'lost' ? 'bg-red-500/20 text-red-500' :
+                      'bg-yellow-500/20 text-yellow-500'
+                    }`}>
+                      {m.status === 'won' ? '✅ VINTA' : m.status === 'lost' ? '❌ PERSA' : '⏳ In attesa'}
+                    </div>
                   </div>
-                  <Button 
-                    variant="destructive" 
-                    size="sm"
-                    onClick={() => handleDeleteMatch(m.id)}
-                    className="ml-2"
-                  >
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    Elimina
-                  </Button>
+                  
+                  {/* Action Buttons */}
+                  <div className="flex gap-2 mt-2">
+                    {m.status === 'pending' && (
+                      <>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="flex-1 border-green-500 text-green-500 hover:bg-green-500/10"
+                          onClick={() => handleUpdateMatchStatus(m.id, 'won')}
+                        >
+                          <Check className="h-4 w-4 mr-1" />
+                          Vinta
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          className="flex-1 border-red-500 text-red-500 hover:bg-red-500/10"
+                          onClick={() => handleUpdateMatchStatus(m.id, 'lost')}
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Persa
+                        </Button>
+                      </>
+                    )}
+                    <Button 
+                      variant="destructive" 
+                      size="sm"
+                      onClick={() => handleDeleteMatch(m.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
