@@ -13,10 +13,10 @@ import { Toaster } from "./components/ui/sonner";
 
 function AppContent() {
   return (
-    <div className="max-w-md mx-auto w-full min-h-screen relative bg-background text-foreground">
+    <div className="max-w-md mx-auto w-full h-full relative bg-background text-foreground flex flex-col overflow-hidden">
       <Header />
       <Sidebar />
-      <main className="pb-20">
+      <main className="flex-1 overflow-y-auto pb-20">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/pronostics" element={<PronosticsPage />} />
