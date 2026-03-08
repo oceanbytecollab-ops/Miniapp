@@ -1,7 +1,41 @@
+import { useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { Button } from '../components/ui/button';
+import { TournamentsSidebar } from '../components/TournamentsSidebar';
 import { Send, Gift, TrendingUp, Target, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
+import axios from 'axios';
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+// Default 5 tournaments to create
+const defaultTournaments = [
+  {
+    name: 'Australian Open',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1617144520113-88ae706a86eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwxfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'Roland Garros',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1637670035854-c33063582f0d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwzfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'Wimbledon',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1719762888013-6ae1e96d0eb8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHx3aW1ibGVkb24lMjBncmFzcyUyMHRlbm5pcyUyMGNvdXJ0fGVufDB8fHx8MTc3Mjk3NDI2MXww&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'ATP Monte Carlo',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1604259011171-2343696f776b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwxfHxjbGF5JTIwdGVubmlzJTIwY291cnR8ZW58MHx8fHwxNzcyOTc0MjczfDA&ixlib=rb-4.1.0&q=85',
+  },
+  {
+    name: 'Indian Wells',
+    year: 2026,
+    image_url: 'https://images.unsplash.com/photo-1761927055615-f59ae714385b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwzfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85',
+  },
+];
 
 // Bookmaker data
 const bookmakers = [
@@ -40,6 +74,34 @@ const stats = [
 
 export function HomePage() {
   const { t } = useApp();
+  const [tournaments, setTournaments] = useState([]);
+
+  useEffect(() => {
+    fetchAndEnsureTournaments();
+  }, []);
+
+  const fetchAndEnsureTournaments = async () => {
+    try {
+      const response = await axios.get(`${API}/tournaments`);
+      let existingTournaments = response.data;
+
+      // Create default tournaments if none exist
+      if (existingTournaments.length === 0) {
+        for (const tournament of defaultTournaments) {
+          try {
+            const createResponse = await axios.post(`${API}/tournaments`, tournament);
+            existingTournaments.push(createResponse.data);
+          } catch (err) {
+            console.error('Error creating tournament:', err);
+          }
+        }
+      }
+
+      setTournaments(existingTournaments);
+    } catch (error) {
+      console.error('Error fetching tournaments:', error);
+    }
+  };
 
   const handleTelegramClick = () => {
     window.open('https://t.me/atproteam', '_blank');
@@ -49,9 +111,12 @@ export function HomePage() {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="px-4 py-6 pb-24 space-y-8"
+      className="px-4 py-6 pb-24 space-y-8 pr-16"
       data-testid="home-page"
     >
+      {/* Tournaments Sidebar on the right */}
+      <TournamentsSidebar tournamentsData={tournaments} />
+
       {/* Hero Section */}
       <section className="text-center space-y-4">
         <motion.div
