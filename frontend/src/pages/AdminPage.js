@@ -31,6 +31,7 @@ export function AdminPage() {
   // Data states
   const [tournaments, setTournaments] = useState([]);
   const [rounds, setRounds] = useState([]);
+  const [roundsForMatches, setRoundsForMatches] = useState([]);
   const [matches, setMatches] = useState([]);
   const [settings, setSettings] = useState({ telegram_bot_token: '', telegram_channel_id: '' });
   const [telegramUsers, setTelegramUsers] = useState([]);
@@ -119,10 +120,11 @@ export function AdminPage() {
   const fetchRoundsForMatch = async (tournamentId) => {
     try {
       const response = await axios.get(`${API}/rounds?tournament_id=${tournamentId}`);
-      setRounds(response.data);
-      if (response.data.length > 0) {
-        setSelectedRoundForMatches(response.data[0].id);
-      }
+      setRoundsForMatches(response.data);
+      // Reset round selection when tournament changes
+      setNewMatch(prev => ({ ...prev, round_id: '' }));
+      setSelectedRoundForMatches('');
+      setMatches([]);
     } catch (error) {
       console.error('Error fetching rounds:', error);
     }
@@ -183,7 +185,19 @@ export function AdminPage() {
   };
 
   const handleAddMatch = async () => {
-    if (!newMatch.tournament_id || !newMatch.round_id || !newMatch.player1 || !newMatch.player2 || !newMatch.prediction) return;
+    if (!newMatch.tournament_id) {
+      toast.error('Seleziona un torneo');
+      return;
+    }
+    if (!newMatch.round_id) {
+      toast.error('Seleziona un turno');
+      return;
+    }
+    if (!newMatch.player1 || !newMatch.player2 || !newMatch.prediction) {
+      toast.error('Compila tutti i campi');
+      return;
+    }
+    
     try {
       await axios.post(`${API}/matches`, newMatch);
       setNewMatch({ ...newMatch, player1: '', player2: '', prediction: '' });
@@ -192,14 +206,19 @@ export function AdminPage() {
       // Send notification
       if (settings.telegram_bot_token && settings.telegram_channel_id) {
         const tournament = tournaments.find(t => t.id === newMatch.tournament_id);
-        await axios.post(`${API}/notify`, {
-          message: `🎾 Nuovi pronostici disponibili per ${tournament?.name || 'torneo'}!`
-        });
+        try {
+          await axios.post(`${API}/notify`, {
+            message: `🎾 Nuovi pronostici disponibili per ${tournament?.name || 'torneo'}!`
+          });
+        } catch (notifyError) {
+          console.log('Notification not sent:', notifyError);
+        }
       }
       
-      toast.success(t('success'));
+      toast.success('Partita aggiunta!');
     } catch (error) {
-      toast.error(t('error'));
+      console.error('Error adding match:', error);
+      toast.error('Errore nel salvataggio');
     }
   };
 
@@ -454,16 +473,21 @@ export function AdminPage() {
                   setNewMatch({ ...newMatch, round_id: v });
                   setSelectedRoundForMatches(v);
                 }}
+                disabled={roundsForMatches.length === 0}
               >
                 <SelectTrigger data-testid="match-round-select">
-                  <SelectValue placeholder={t('selectRound')} />
+                  <SelectValue placeholder={roundsForMatches.length === 0 ? 'Nessun turno disponibile' : t('selectRound')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {rounds.map((r) => (
+                  {roundsForMatches.map((r) => (
                     <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+
+              {newMatch.tournament_id && roundsForMatches.length === 0 && (
+                <p className="text-xs text-amber-500">⚠️ Prima crea i turni per questo torneo nella tab Tornei</p>
+              )}
 
               <Input
                 placeholder={t('player1')}
