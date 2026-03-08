@@ -15,9 +15,7 @@ export function MultipleCard({ multiple, index }) {
       className="bg-gradient-to-br from-amber-500/10 to-orange-500/10 text-card-foreground rounded-xl shadow-sm border border-amber-500/30 relative overflow-hidden"
       data-testid={`multiple-card-${multiple.id}`}
     >
-      {/* Multiple Content */}
       <div className={`${!isUnlocked ? 'blur-sm select-none pointer-events-none' : ''}`}>
-        {/* Header */}
         <div className="px-4 py-3 border-b border-amber-500/20 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center">
@@ -31,7 +29,6 @@ export function MultipleCard({ multiple, index }) {
             </div>
           </div>
           
-          {/* Total Odds */}
           {multiple.total_odds && (
             <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/30">
               <TrendingUp className="h-3 w-3 text-amber-600" />
@@ -42,7 +39,6 @@ export function MultipleCard({ multiple, index }) {
           )}
         </div>
         
-        {/* Bets List */}
         <div className="p-4 space-y-2">
           {multiple.bets?.map((bet, betIndex) => (
             <div 
@@ -71,7 +67,6 @@ export function MultipleCard({ multiple, index }) {
         </div>
       </div>
 
-      {/* Ad Unlock Overlay - show for non-unlocked multiples */}
       {!isUnlocked && <AdUnlock matchId={`multiple-${multiple.id}`} />}
     </motion.div>
   );
