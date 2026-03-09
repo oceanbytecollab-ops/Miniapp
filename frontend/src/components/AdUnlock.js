@@ -4,18 +4,29 @@ import { Play, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// OnClickA Ad Spot ID
-const ONCLICKA_SPOT_ID = '6d13235';
+// Adsgram Block ID
+const ADSGRAM_BLOCK_ID = '24760';
 
 export function AdUnlock({ matchId, onUnlock }) {
   const { t, isPredictionUnlocked, unlockPrediction } = useApp();
   const [state, setState] = useState('locked'); // locked, loading, watching, success, error
   const [countdown, setCountdown] = useState(5);
   const [errorMessage, setErrorMessage] = useState('');
-  const [debugInfo, setDebugInfo] = useState('');
-  const showAdRef = useRef(null);
+  const adControllerRef = useRef(null);
 
   const isUnlocked = isPredictionUnlocked(matchId);
+
+  // Initialize Adsgram
+  useEffect(() => {
+    if (window.Adsgram && !adControllerRef.current) {
+      try {
+        adControllerRef.current = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+        console.log('Adsgram initialized successfully');
+      } catch (error) {
+        console.log('Adsgram init error:', error);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (isUnlocked) {
@@ -50,60 +61,69 @@ export function AdUnlock({ matchId, onUnlock }) {
   const handleWatchAd = async () => {
     setState('loading');
     setErrorMessage('');
-    setDebugInfo('Inizializzazione...');
 
     try {
-      // Check if initCdTma exists
-      if (typeof window.initCdTma === 'function') {
-        setDebugInfo('SDK trovato, inizializzazione...');
+      // Try Adsgram first
+      if (adControllerRef.current) {
+        console.log('Showing Adsgram ad...');
         
-        // Initialize and get show function
-        const show = await window.initCdTma({ id: ONCLICKA_SPOT_ID });
-        setDebugInfo('SDK inizializzato, mostro annuncio...');
-        
-        if (typeof show === 'function') {
-          showAdRef.current = show;
-          
-          // Show the ad
-          await show();
-          
-          // Ad completed successfully
-          setDebugInfo('Annuncio completato!');
-          handleAdComplete();
-          return;
-        } else {
-          setDebugInfo('Errore: show non è una funzione');
-        }
-      } else {
-        setDebugInfo('SDK OnClickA non trovato');
-      }
-      
-      // Fallback
-      startFallbackAd();
-      
-    } catch (error) {
-      console.error('OnClickA error:', error);
-      setDebugInfo(`Errore: ${error.message || 'sconosciuto'}`);
-      
-      // If user closed/skipped the ad
-      if (error?.message?.toLowerCase().includes('close') || 
-          error?.message?.toLowerCase().includes('skip') ||
-          error?.message?.toLowerCase().includes('cancel')) {
-        setState('locked');
-        setErrorMessage('Devi guardare l\'annuncio completo');
-        if (window.Telegram?.WebApp?.HapticFeedback) {
-          window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
-        }
+        adControllerRef.current.show()
+          .then(() => {
+            // Ad completed successfully
+            console.log('Adsgram ad completed!');
+            handleAdComplete();
+          })
+          .catch((error) => {
+            console.log('Adsgram error:', error);
+            
+            // Check if user skipped/closed the ad
+            if (error?.error === true || error?.done === false) {
+              setState('locked');
+              setErrorMessage('Devi guardare l\'annuncio completo');
+              if (window.Telegram?.WebApp?.HapticFeedback) {
+                window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+              }
+            } else {
+              // Other error - use fallback
+              startFallbackAd();
+            }
+          });
         return;
       }
       
-      // Other error - use fallback
+      // Try to initialize Adsgram if not ready
+      if (window.Adsgram) {
+        console.log('Initializing Adsgram...');
+        adControllerRef.current = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+        
+        adControllerRef.current.show()
+          .then(() => {
+            console.log('Adsgram ad completed!');
+            handleAdComplete();
+          })
+          .catch((error) => {
+            console.log('Adsgram show error:', error);
+            if (error?.error === true || error?.done === false) {
+              setState('locked');
+              setErrorMessage('Devi guardare l\'annuncio completo');
+            } else {
+              startFallbackAd();
+            }
+          });
+        return;
+      }
+
+      // Fallback if Adsgram not available
+      console.log('Adsgram not available, using fallback');
+      startFallbackAd();
+      
+    } catch (error) {
+      console.error('Ad error:', error);
       startFallbackAd();
     }
   };
 
   const startFallbackAd = () => {
-    setDebugInfo('Usando sistema alternativo...');
     setState('watching');
     setCountdown(5);
   };
@@ -181,9 +201,6 @@ export function AdUnlock({ matchId, onUnlock }) {
           >
             <Loader2 className="h-10 w-10 text-white animate-spin mb-3" />
             <p className="text-white text-sm">Caricamento annuncio...</p>
-            {debugInfo && (
-              <p className="text-white/50 text-[10px] mt-2">{debugInfo}</p>
-            )}
           </motion.div>
         )}
 
