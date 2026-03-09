@@ -1,32 +1,19 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { Play, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Adsgram Block ID
-const ADSGRAM_BLOCK_ID = '24760';
+// Monetag Zone ID
+const MONETAG_ZONE_ID = '10705421';
 
 export function AdUnlock({ matchId, onUnlock }) {
   const { t, isPredictionUnlocked, unlockPrediction } = useApp();
   const [state, setState] = useState('locked'); // locked, loading, watching, success, error
   const [countdown, setCountdown] = useState(5);
   const [errorMessage, setErrorMessage] = useState('');
-  const adControllerRef = useRef(null);
 
   const isUnlocked = isPredictionUnlocked(matchId);
-
-  // Initialize Adsgram
-  useEffect(() => {
-    if (window.Adsgram && !adControllerRef.current) {
-      try {
-        adControllerRef.current = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-        console.log('Adsgram initialized successfully');
-      } catch (error) {
-        console.log('Adsgram init error:', error);
-      }
-    }
-  }, []);
 
   useEffect(() => {
     if (isUnlocked) {
@@ -63,58 +50,37 @@ export function AdUnlock({ matchId, onUnlock }) {
     setErrorMessage('');
 
     try {
-      // Try Adsgram first
-      if (adControllerRef.current) {
-        console.log('Showing Adsgram ad...');
+      // Try Monetag SDK
+      const showAd = window[`show_${MONETAG_ZONE_ID}`];
+      
+      if (typeof showAd === 'function') {
+        console.log('Showing Monetag ad...');
         
-        adControllerRef.current.show()
+        showAd()
           .then(() => {
-            // Ad completed successfully
-            console.log('Adsgram ad completed!');
+            console.log('Monetag ad completed!');
             handleAdComplete();
           })
           .catch((error) => {
-            console.log('Adsgram error:', error);
+            console.log('Monetag error:', error);
             
-            // Check if user skipped/closed the ad
-            if (error?.error === true || error?.done === false) {
+            // Check if user closed/skipped
+            if (error?.type === 'dismiss' || error?.type === 'close' || error === 'dismiss') {
               setState('locked');
               setErrorMessage('Devi guardare l\'annuncio completo');
               if (window.Telegram?.WebApp?.HapticFeedback) {
                 window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
               }
             } else {
-              // Other error - use fallback
-              startFallbackAd();
-            }
-          });
-        return;
-      }
-      
-      // Try to initialize Adsgram if not ready
-      if (window.Adsgram) {
-        console.log('Initializing Adsgram...');
-        adControllerRef.current = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-        
-        adControllerRef.current.show()
-          .then(() => {
-            console.log('Adsgram ad completed!');
-            handleAdComplete();
-          })
-          .catch((error) => {
-            console.log('Adsgram show error:', error);
-            if (error?.error === true || error?.done === false) {
-              setState('locked');
-              setErrorMessage('Devi guardare l\'annuncio completo');
-            } else {
+              // Other error or no ads available - use fallback
               startFallbackAd();
             }
           });
         return;
       }
 
-      // Fallback if Adsgram not available
-      console.log('Adsgram not available, using fallback');
+      // Fallback if Monetag not available
+      console.log('Monetag not available, using fallback');
       startFallbackAd();
       
     } catch (error) {
