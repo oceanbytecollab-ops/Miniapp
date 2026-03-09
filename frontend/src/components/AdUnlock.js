@@ -12,39 +12,10 @@ export function AdUnlock({ matchId, onUnlock }) {
   const [state, setState] = useState('locked'); // locked, loading, watching, success, error
   const [countdown, setCountdown] = useState(5);
   const [errorMessage, setErrorMessage] = useState('');
+  const [debugInfo, setDebugInfo] = useState('');
   const showAdRef = useRef(null);
-  const adInitialized = useRef(false);
 
   const isUnlocked = isPredictionUnlocked(matchId);
-
-  // Initialize OnClickA TMA SDK
-  useEffect(() => {
-    if (adInitialized.current) return;
-    
-    const initAd = async () => {
-      try {
-        if (window.initCdTma) {
-          const showFn = await window.initCdTma({ id: ONCLICKA_SPOT_ID });
-          showAdRef.current = showFn;
-          adInitialized.current = true;
-          console.log('OnClickA TMA initialized successfully');
-        }
-      } catch (error) {
-        console.log('OnClickA TMA init error:', error);
-      }
-    };
-    
-    // Wait for script to load
-    const checkAndInit = () => {
-      if (window.initCdTma) {
-        initAd();
-      } else {
-        setTimeout(checkAndInit, 500);
-      }
-    };
-    
-    checkAndInit();
-  }, []);
 
   useEffect(() => {
     if (isUnlocked) {
@@ -79,69 +50,60 @@ export function AdUnlock({ matchId, onUnlock }) {
   const handleWatchAd = async () => {
     setState('loading');
     setErrorMessage('');
+    setDebugInfo('Inizializzazione...');
 
-    // Check if we're in real Telegram environment
-    const isRealTelegram = window.Telegram?.WebApp?.initData && window.Telegram.WebApp.initData.length > 0;
-    
-    if (isRealTelegram) {
-      // Try OnClickA TMA
-      try {
-        let adShown = false;
+    try {
+      // Check if initCdTma exists
+      if (typeof window.initCdTma === 'function') {
+        setDebugInfo('SDK trovato, inizializzazione...');
         
-        // Create a timeout promise
-        const timeoutPromise = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('timeout')), 3000);
-        });
-
-        // Try to show ad with timeout
-        const showAd = async () => {
-          if (showAdRef.current) {
-            await showAdRef.current();
-            adShown = true;
-            return;
-          }
-          
-          if (window.initCdTma) {
-            const show = await window.initCdTma({ id: ONCLICKA_SPOT_ID });
-            showAdRef.current = show;
-            await show();
-            adShown = true;
-            return;
-          }
-          
-          throw new Error('OnClickA not available');
-        };
-
-        await Promise.race([showAd(), timeoutPromise]);
+        // Initialize and get show function
+        const show = await window.initCdTma({ id: ONCLICKA_SPOT_ID });
+        setDebugInfo('SDK inizializzato, mostro annuncio...');
         
-        if (adShown) {
-          console.log('OnClickA TMA ad completed!');
+        if (typeof show === 'function') {
+          showAdRef.current = show;
+          
+          // Show the ad
+          await show();
+          
+          // Ad completed successfully
+          setDebugInfo('Annuncio completato!');
           handleAdComplete();
           return;
+        } else {
+          setDebugInfo('Errore: show non è una funzione');
         }
-      } catch (error) {
-        console.log('OnClickA error or timeout:', error.message);
-        
-        // If ad was closed/skipped by user
-        if (error?.message?.includes('closed') || error?.message?.includes('skip') || error?.message?.includes('cancel')) {
-          setState('locked');
-          setErrorMessage('Devi guardare l\'annuncio completo');
-          if (window.Telegram?.WebApp?.HapticFeedback) {
-            window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
-          }
-          return;
-        }
-        
-        // Timeout or other error - use fallback
-        console.log('Using fallback ad system');
+      } else {
+        setDebugInfo('SDK OnClickA non trovato');
       }
+      
+      // Fallback
+      startFallbackAd();
+      
+    } catch (error) {
+      console.error('OnClickA error:', error);
+      setDebugInfo(`Errore: ${error.message || 'sconosciuto'}`);
+      
+      // If user closed/skipped the ad
+      if (error?.message?.toLowerCase().includes('close') || 
+          error?.message?.toLowerCase().includes('skip') ||
+          error?.message?.toLowerCase().includes('cancel')) {
+        setState('locked');
+        setErrorMessage('Devi guardare l\'annuncio completo');
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+          window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+        }
+        return;
+      }
+      
+      // Other error - use fallback
+      startFallbackAd();
     }
-
-    // Fallback: simulated ad with countdown
-    startFallbackAd();
   };
 
   const startFallbackAd = () => {
+    setDebugInfo('Usando sistema alternativo...');
     setState('watching');
     setCountdown(5);
   };
@@ -219,6 +181,9 @@ export function AdUnlock({ matchId, onUnlock }) {
           >
             <Loader2 className="h-10 w-10 text-white animate-spin mb-3" />
             <p className="text-white text-sm">Caricamento annuncio...</p>
+            {debugInfo && (
+              <p className="text-white/50 text-[10px] mt-2">{debugInfo}</p>
+            )}
           </motion.div>
         )}
 
@@ -273,16 +238,6 @@ export function AdUnlock({ matchId, onUnlock }) {
             <p className="text-white/60 text-xs">
               Attendere {countdown} secondi...
             </p>
-
-            {errorMessage && (
-              <motion.p 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-yellow-300 text-xs mt-2"
-              >
-                {errorMessage}
-              </motion.p>
-            )}
           </motion.div>
         )}
 
