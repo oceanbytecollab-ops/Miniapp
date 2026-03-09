@@ -1,19 +1,50 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '../contexts/AppContext';
-import { Play, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
+import { Play, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// OnClickA API Key
-const ONCLICKA_API_KEY = '5UBjm3NeDteT2zFHy48i0rEKrUaNlMDjBZ71MZ9hvlVJLgoMq1P1KgDaoFnM';
+// OnClickA Ad Spot ID
+const ONCLICKA_SPOT_ID = '430389';
 
 export function AdUnlock({ matchId, onUnlock }) {
   const { t, isPredictionUnlocked, unlockPrediction } = useApp();
   const [state, setState] = useState('locked'); // locked, loading, watching, success, error
   const [countdown, setCountdown] = useState(5);
   const [errorMessage, setErrorMessage] = useState('');
+  const showAdRef = useRef(null);
+  const adInitialized = useRef(false);
 
   const isUnlocked = isPredictionUnlocked(matchId);
+
+  // Initialize OnClickA TMA SDK
+  useEffect(() => {
+    if (adInitialized.current) return;
+    
+    const initAd = async () => {
+      try {
+        if (window.initCdTma) {
+          const showFn = await window.initCdTma({ id: ONCLICKA_SPOT_ID });
+          showAdRef.current = showFn;
+          adInitialized.current = true;
+          console.log('OnClickA TMA initialized successfully');
+        }
+      } catch (error) {
+        console.log('OnClickA TMA init error:', error);
+      }
+    };
+    
+    // Wait for script to load
+    const checkAndInit = () => {
+      if (window.initCdTma) {
+        initAd();
+      } else {
+        setTimeout(checkAndInit, 500);
+      }
+    };
+    
+    checkAndInit();
+  }, []);
 
   useEffect(() => {
     if (isUnlocked) {
@@ -21,7 +52,7 @@ export function AdUnlock({ matchId, onUnlock }) {
     }
   }, [isUnlocked]);
 
-  // Countdown timer for ad watching
+  // Fallback countdown timer
   useEffect(() => {
     let timer;
     if (state === 'watching' && countdown > 0) {
@@ -29,7 +60,6 @@ export function AdUnlock({ matchId, onUnlock }) {
         setCountdown(prev => prev - 1);
       }, 1000);
     } else if (state === 'watching' && countdown === 0) {
-      // Ad completed successfully
       handleAdComplete();
     }
     return () => clearTimeout(timer);
@@ -40,9 +70,9 @@ export function AdUnlock({ matchId, onUnlock }) {
     unlockPrediction(matchId);
     onUnlock?.();
     
-    // Notify Telegram WebApp if available
-    if (window.Telegram?.WebApp) {
-      window.Telegram.WebApp.HapticFeedback?.impactOccurred('medium');
+    // Haptic feedback on Telegram
+    if (window.Telegram?.WebApp?.HapticFeedback) {
+      window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
     }
   }, [matchId, unlockPrediction, onUnlock]);
 
@@ -51,57 +81,54 @@ export function AdUnlock({ matchId, onUnlock }) {
     setErrorMessage('');
 
     try {
-      // Check if OnClickA is available
-      const onclickaAvailable = typeof window !== 'undefined' && window.onclicka;
-      
-      if (onclickaAvailable && window.onclicka.showAd) {
-        // Try to show OnClickA rewarded ad
-        window.onclicka.showAd({
-          type: 'rewarded',
-          onComplete: () => {
-            handleAdComplete();
-          },
-          onSkip: () => {
-            setState('locked');
-            setErrorMessage('Devi guardare l\'annuncio completo per sbloccare il pronostico');
-          },
-          onError: (error) => {
-            console.log('OnClickA error, using fallback:', error);
-            // Fallback to simulated ad
-            startFallbackAd();
-          }
-        });
-      } else {
-        // OnClickA not loaded or not available - use fallback
-        console.log('OnClickA not available, using fallback ad system');
-        startFallbackAd();
+      // Try OnClickA TMA first
+      if (showAdRef.current) {
+        console.log('Showing OnClickA TMA ad...');
+        await showAdRef.current();
+        console.log('OnClickA TMA ad completed!');
+        handleAdComplete();
+        return;
       }
+      
+      // If showAdRef not ready, try direct call
+      if (window.initCdTma) {
+        console.log('Initializing and showing OnClickA TMA ad...');
+        const show = await window.initCdTma({ id: ONCLICKA_SPOT_ID });
+        showAdRef.current = show;
+        await show();
+        console.log('OnClickA TMA ad completed!');
+        handleAdComplete();
+        return;
+      }
+
+      // Fallback to simulated ad
+      console.log('OnClickA not available, using fallback');
+      startFallbackAd();
+      
     } catch (error) {
       console.error('Ad error:', error);
-      // Fallback to simulated ad
-      startFallbackAd();
+      // If ad was closed/skipped, show error
+      if (error?.message?.includes('closed') || error?.message?.includes('skip')) {
+        setState('locked');
+        setErrorMessage('Devi guardare l\'annuncio completo');
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+          window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+        }
+      } else {
+        // Other error - use fallback
+        startFallbackAd();
+      }
     }
   };
 
   const startFallbackAd = () => {
-    // Fallback: Show interstitial-style ad simulation
     setState('watching');
     setCountdown(5);
-    
-    // Try to trigger OnClickA popunder/interstitial if available
-    if (window.onclicka?.triggerAd) {
-      try {
-        window.onclicka.triggerAd();
-      } catch (e) {
-        console.log('OnClickA trigger failed:', e);
-      }
-    }
   };
 
   const handleSkipAttempt = () => {
     if (countdown > 0) {
       setErrorMessage('Attendi la fine dell\'annuncio');
-      // Haptic feedback on Telegram
       if (window.Telegram?.WebApp?.HapticFeedback) {
         window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
       }
@@ -122,7 +149,7 @@ export function AdUnlock({ matchId, onUnlock }) {
       onClick={state === 'watching' ? handleSkipAttempt : undefined}
     >
       <AnimatePresence mode="wait">
-        {/* LOCKED STATE - Show watch ad button */}
+        {/* LOCKED STATE */}
         {state === 'locked' && (
           <motion.div
             key="locked"
@@ -175,7 +202,7 @@ export function AdUnlock({ matchId, onUnlock }) {
           </motion.div>
         )}
 
-        {/* WATCHING STATE - Ad in progress */}
+        {/* WATCHING STATE - Fallback ad */}
         {state === 'watching' && (
           <motion.div
             key="watching"
@@ -184,7 +211,6 @@ export function AdUnlock({ matchId, onUnlock }) {
             exit={{ scale: 0.9, opacity: 0 }}
             className="flex flex-col items-center justify-center text-center px-4"
           >
-            {/* Ad Container */}
             <div className="w-44 h-28 bg-black/40 rounded-lg flex items-center justify-center relative overflow-hidden mb-4 border border-white/20">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-shimmer" />
               <div className="flex flex-col items-center">
