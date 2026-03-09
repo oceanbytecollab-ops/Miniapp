@@ -601,6 +601,58 @@ async def toggle_multiple(multiple_id: str):
     )
     return {"is_active": new_status}
 
+# ==================== ADSGRAM REWARD CALLBACK ====================
+class AdsgramRewardRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    user_id: Optional[str] = None
+    reward: Optional[str] = None
+    event_id: Optional[str] = None
+
+@api_router.post("/adsgram/reward")
+async def adsgram_reward_callback(request: AdsgramRewardRequest):
+    """
+    Callback endpoint for Adsgram when user completes watching an ad.
+    Adsgram will call this URL to confirm the reward.
+    """
+    logger.info(f"Adsgram reward callback received: user_id={request.user_id}, reward={request.reward}, event_id={request.event_id}")
+    
+    # Log the reward event (optional: save to database for tracking)
+    try:
+        await db.ad_rewards.insert_one({
+            "id": str(uuid.uuid4()),
+            "user_id": request.user_id,
+            "reward": request.reward,
+            "event_id": request.event_id,
+            "source": "adsgram",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    except Exception as e:
+        logger.error(f"Error saving reward: {e}")
+    
+    # Return success response (Adsgram expects 200 OK)
+    return {"success": True, "message": "Reward processed"}
+
+@api_router.get("/adsgram/reward")
+async def adsgram_reward_callback_get(user_id: Optional[str] = None, reward: Optional[str] = None, event_id: Optional[str] = None):
+    """
+    GET version of the callback (some ad networks use GET instead of POST)
+    """
+    logger.info(f"Adsgram reward callback (GET): user_id={user_id}, reward={reward}, event_id={event_id}")
+    
+    try:
+        await db.ad_rewards.insert_one({
+            "id": str(uuid.uuid4()),
+            "user_id": user_id,
+            "reward": reward,
+            "event_id": event_id,
+            "source": "adsgram",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    except Exception as e:
+        logger.error(f"Error saving reward: {e}")
+    
+    return {"success": True, "message": "Reward processed"}
+
 # Include the router in the main app
 app.include_router(api_router)
 
