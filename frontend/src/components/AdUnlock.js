@@ -5,7 +5,7 @@ import { Button } from './ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // OnClickA Ad Spot ID
-const ONCLICKA_SPOT_ID = '430389';
+const ONCLICKA_SPOT_ID = '6d13235';
 
 export function AdUnlock({ matchId, onUnlock }) {
   const { t, isPredictionUnlocked, unlockPrediction } = useApp();
