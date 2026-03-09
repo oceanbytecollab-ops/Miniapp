@@ -33,6 +33,7 @@ export function AdminPage() {
   const [rounds, setRounds] = useState([]);
   const [roundsForMatches, setRoundsForMatches] = useState([]);
   const [matches, setMatches] = useState([]);
+  const [allMatches, setAllMatches] = useState([]);
   const [settings, setSettings] = useState({ telegram_bot_token: '', telegram_channel_id: '' });
   const [telegramUsers, setTelegramUsers] = useState([]);
   const [appStats, setAppStats] = useState({ total_users: 0, total_accesses: 0, today_accesses: 0 });
@@ -57,6 +58,7 @@ export function AdminPage() {
   useEffect(() => {
     if (isAdminAuth) {
       fetchAllData();
+      fetchAllMatches();
     }
   }, [isAdminAuth]);
 
@@ -151,6 +153,15 @@ export function AdminPage() {
       setMatches(response.data);
     } catch (error) {
       console.error('Error fetching matches:', error);
+    }
+  };
+
+  const fetchAllMatches = async () => {
+    try {
+      const response = await axios.get(`${API}/matches`);
+      setAllMatches(response.data);
+    } catch (error) {
+      console.error('Error fetching all matches:', error);
     }
   };
 
@@ -257,6 +268,7 @@ export function AdminPage() {
     try {
       await axios.delete(`${API}/matches/${id}`);
       if (selectedRoundForMatches) fetchMatches(selectedRoundForMatches);
+      fetchAllMatches();
       toast.success(t('success'));
     } catch (error) {
       toast.error(t('error'));
@@ -267,6 +279,7 @@ export function AdminPage() {
     try {
       await axios.put(`${API}/matches/${matchId}`, { status });
       if (selectedRoundForMatches) fetchMatches(selectedRoundForMatches);
+      fetchAllMatches();
       toast.success(status === 'won' ? 'Partita segnata come VINTA!' : 'Partita segnata come PERSA');
     } catch (error) {
       toast.error('Errore nell\'aggiornamento');
@@ -585,6 +598,76 @@ export function AdminPage() {
               ))}
             </div>
           )}
+
+          {/* ALL MATCHES Section - Always Visible */}
+          <Card className="mt-6">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Trophy className="h-4 w-4" />
+                Tutte le Partite ({allMatches.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 max-h-96 overflow-y-auto">
+              {allMatches.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">Nessuna partita inserita</p>
+              ) : (
+                allMatches.map((m) => {
+                  const tournament = tournaments.find(t => t.id === m.tournament_id);
+                  return (
+                    <div key={m.id} className="bg-muted/50 p-3 rounded-lg border border-border">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex-1 min-w-0 pr-2">
+                          <p className="font-medium text-sm truncate">{m.player1} vs {m.player2}</p>
+                          <p className="text-primary text-xs truncate">{m.prediction}</p>
+                          <p className="text-muted-foreground text-[10px]">
+                            {tournament?.name || 'Torneo'} {m.odds && `| Quota: ${m.odds}`} {m.stake && `| €${m.stake}`}
+                          </p>
+                        </div>
+                        <div className={`px-2 py-1 rounded text-xs font-medium flex-shrink-0 ${
+                          m.status === 'won' ? 'bg-green-500/20 text-green-500' :
+                          m.status === 'lost' ? 'bg-red-500/20 text-red-500' :
+                          'bg-yellow-500/20 text-yellow-500'
+                        }`}>
+                          {m.status === 'won' ? '✅' : m.status === 'lost' ? '❌' : '⏳'}
+                        </div>
+                      </div>
+                      
+                      {m.status === 'pending' && (
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="flex-1 border-green-500 text-green-500 hover:bg-green-500/10 h-8 text-xs"
+                            onClick={() => handleUpdateMatchStatus(m.id, 'won')}
+                          >
+                            <Check className="h-3 w-3 mr-1" />
+                            Vinta
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="flex-1 border-red-500 text-red-500 hover:bg-red-500/10 h-8 text-xs"
+                            onClick={() => handleUpdateMatchStatus(m.id, 'lost')}
+                          >
+                            <X className="h-3 w-3 mr-1" />
+                            Persa
+                          </Button>
+                          <Button 
+                            variant="destructive" 
+                            size="sm"
+                            className="h-8"
+                            onClick={() => handleDeleteMatch(m.id)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Multiples Tab */}
