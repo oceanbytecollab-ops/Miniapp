@@ -62,7 +62,7 @@ export function TournamentsSidebar({ tournamentsData }) {
   };
 
   return (
-    <div className="fixed right-0 top-1/2 -translate-y-1/2 z-30" data-testid="tournaments-sidebar-container">
+    <div className="fixed right-0 top-[35%] -translate-y-1/2 z-30" data-testid="tournaments-sidebar-container">
       {/* Toggle Tab - Always visible */}
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
@@ -89,7 +89,7 @@ export function TournamentsSidebar({ tournamentsData }) {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 100, opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 py-3 px-2 bg-card/95 backdrop-blur-md rounded-l-xl border border-r-0 border-border shadow-lg"
+            className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 py-3 px-2 bg-card/95 backdrop-blur-md rounded-l-xl border border-r-0 border-border shadow-lg max-h-[60vh] overflow-y-auto"
             data-testid="tournaments-sidebar"
           >
             {tournaments.map((tournament, index) => (
