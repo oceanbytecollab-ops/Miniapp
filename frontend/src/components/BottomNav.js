@@ -28,7 +28,7 @@ export function BottomNav() {
       id: 'pronostics',
       path: '/pronostics',
       label: 'PRONOSTICI',
-      icon: 'https://static.prod-images.emergentagent.com/jobs/c7081c75-67ad-442e-a822-285eeab77103/images/fd787eb1ebd6fa0170f01cf4c9ad682e8468b76931e4a62ed97a97b0fe6d42ac.png',
+      icon: 'https://customer-assets.emergentagent.com/job_c7081c75-67ad-442e-a822-285eeab77103/artifacts/68mns9xk_IMG_1777.png',
       bgGradient: 'linear-gradient(180deg, #228B22 0%, #166534 50%, #14532d 100%)',
       rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.1) 0%, transparent 70%)',
       isActive: isPronosticsActive,
