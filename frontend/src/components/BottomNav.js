@@ -18,20 +18,20 @@ export function BottomNav() {
 
   return (
     <nav 
-      className="fixed bottom-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-lg border-t border-border h-20 flex items-center justify-around bottom-nav safe-area-bottom"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-lg border-t border-border h-24 flex items-center justify-around bottom-nav safe-area-bottom"
       data-testid="bottom-nav"
     >
-      {/* Home Button - Big Icon */}
+      {/* Home Button - Extra Big Icon */}
       <motion.button
         onClick={() => navigate('/')}
-        className="flex flex-col items-center justify-center gap-0.5 px-4 py-1 rounded-lg transition-colors"
+        className="flex flex-col items-center justify-center rounded-lg transition-all"
         whileTap={{ scale: 0.9 }}
         data-testid="nav-home"
       >
         <img 
           src="https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/le9hszaj_IMG_1765.png"
           alt="Home"
-          className="h-14 w-14 object-contain rounded-xl"
+          className="h-20 w-20 object-contain rounded-2xl shadow-lg"
           style={{ filter: isHomeActive ? 'none' : 'grayscale(40%) opacity(0.6)' }}
         />
       </motion.button>
@@ -47,8 +47,8 @@ export function BottomNav() {
         whileTap={{ scale: 0.9 }}
         data-testid="nav-pronostics"
       >
-        <Trophy className={`h-7 w-7 ${isPronosticsActive ? 'text-primary' : ''}`} />
-        <span className="text-sm font-medium">{t('pronostics')}</span>
+        <Trophy className={`h-8 w-8 ${isPronosticsActive ? 'text-primary' : ''}`} />
+        <span className="text-sm font-semibold">{t('pronostics')}</span>
         {isPronosticsActive && (
           <motion.div
             layoutId="activeTab"
