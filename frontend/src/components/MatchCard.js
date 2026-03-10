@@ -1,7 +1,7 @@
 import { useApp } from '../contexts/AppContext';
 import { motion } from 'framer-motion';
 import { AdUnlock } from './AdUnlock';
-import { Check, X } from 'lucide-react';
+import { Check, X, TrendingUp } from 'lucide-react';
 
 export function MatchCard({ match, index }) {
   const { t, isPredictionUnlocked } = useApp();
@@ -67,22 +67,46 @@ export function MatchCard({ match, index }) {
           }`}>{match.player2}</p>
         </div>
 
-        {/* Prediction Box - Full Width */}
-        <div className={`px-3 py-2 rounded-lg text-center ${
-          isWon 
-            ? 'bg-green-500/20 border border-green-500/30' 
-            : isLost 
-              ? 'bg-red-500/20 border border-red-500/30' 
-              : 'bg-primary/10 border border-primary/20'
-        }`}>
-          <p className="text-[10px] uppercase text-muted-foreground font-medium mb-1">
-            {t('prediction')}
-          </p>
-          <p className={`text-sm font-bold ${
-            isWon ? 'text-green-400' : isLost ? 'text-red-400' : 'text-primary'
+        {/* Prediction and Odds Row */}
+        <div className="flex items-stretch gap-2">
+          {/* Prediction Box */}
+          <div className={`flex-1 px-3 py-2 rounded-lg text-center ${
+            isWon 
+              ? 'bg-green-500/20 border border-green-500/30' 
+              : isLost 
+                ? 'bg-red-500/20 border border-red-500/30' 
+                : 'bg-primary/10 border border-primary/20'
           }`}>
-            {match.prediction}
-          </p>
+            <p className="text-[10px] uppercase text-muted-foreground font-medium mb-1">
+              {t('prediction')}
+            </p>
+            <p className={`text-sm font-bold ${
+              isWon ? 'text-green-400' : isLost ? 'text-red-400' : 'text-primary'
+            }`}>
+              {match.prediction}
+            </p>
+          </div>
+
+          {/* Odds Box - Only show if odds exist */}
+          {match.odds && (
+            <div className={`px-4 py-2 rounded-lg text-center flex flex-col justify-center ${
+              isWon 
+                ? 'bg-green-500/20 border border-green-500/30' 
+                : isLost 
+                  ? 'bg-red-500/20 border border-red-500/30' 
+                  : 'bg-amber-500/10 border border-amber-500/30'
+            }`}>
+              <p className="text-[10px] uppercase text-muted-foreground font-medium mb-1">
+                Quota
+              </p>
+              <div className={`flex items-center justify-center gap-1 ${
+                isWon ? 'text-green-400' : isLost ? 'text-red-400' : 'text-amber-500'
+              }`}>
+                <TrendingUp className="h-3 w-3" />
+                <span className="text-sm font-bold">@{match.odds}</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

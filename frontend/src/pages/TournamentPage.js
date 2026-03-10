@@ -6,13 +6,23 @@ import { MatchCard } from '../components/MatchCard';
 import { AdUnlock } from '../components/AdUnlock';
 import { ArrowLeft, Trophy, Layers, TrendingUp, X, Sparkles, Target } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 // Premium Multiple Details Modal
 function MultipleDetailsModal({ multiple, isOpen, onClose }) {
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -23,6 +33,7 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
+        style={{ touchAction: 'none' }}
       >
         <motion.div
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -32,7 +43,10 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
           className="w-full max-w-sm rounded-2xl overflow-hidden"
           style={{
             background: 'linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(79, 172, 254, 0.15)'
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(79, 172, 254, 0.15)',
+            maxHeight: '80vh',
+            display: 'flex',
+            flexDirection: 'column'
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -71,7 +85,13 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
           </div>
 
           {/* Bets List */}
-          <div className="px-4 py-4 space-y-2 max-h-[50vh] overflow-y-auto">
+          <div 
+            className="px-4 py-4 space-y-2 overflow-y-auto flex-1"
+            style={{ 
+              overscrollBehavior: 'contain',
+              WebkitOverflowScrolling: 'touch'
+            }}
+          >
             {multiple.bets?.map((bet, index) => (
               <motion.div
                 key={index}
