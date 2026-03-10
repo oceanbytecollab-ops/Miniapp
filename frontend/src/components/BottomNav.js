@@ -18,7 +18,7 @@ export function BottomNav() {
       id: 'home',
       path: '/',
       label: 'HOME',
-      icon: 'https://static.prod-images.emergentagent.com/jobs/c7081c75-67ad-442e-a822-285eeab77103/images/0b745d3fa7c308a918fa18540533ee979e3014b359012eec04453f727a42d2a2.png',
+      icon: 'https://customer-assets.emergentagent.com/job_c7081c75-67ad-442e-a822-285eeab77103/artifacts/2krrc2fp_IMG_1775.png',
       bgGradient: 'linear-gradient(180deg, #1e90ff 0%, #0066cc 50%, #003d7a 100%)',
       rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)',
       isActive: isHomeActive,
