@@ -105,8 +105,8 @@ export function BottomNav() {
               alt={item.label}
               className="object-contain drop-shadow-lg"
               style={{
-                height: item.isActive ? '58px' : '52px',
-                width: item.isActive ? '58px' : '52px',
+                height: item.isActive ? '72px' : '66px',
+                width: item.isActive ? '72px' : '66px',
                 filter: item.isActive 
                   ? 'drop-shadow(0 4px 8px rgba(0,0,0,0.5)) brightness(1.1)' 
                   : 'drop-shadow(0 2px 4px rgba(0,0,0,0.3)) brightness(0.9)',
