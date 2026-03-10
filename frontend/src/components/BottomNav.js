@@ -1,9 +1,39 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useCallback } from 'react';
 
 export function BottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Play click sound function
+  const playClickSound = useCallback(() => {
+    try {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
+      
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.1);
+    } catch (e) {
+      console.log('Audio not supported');
+    }
+  }, []);
+
+  // Handle navigation with sound
+  const handleNavClick = useCallback((path) => {
+    playClickSound();
+    navigate(path);
+  }, [navigate, playClickSound]);
 
   // Don't show on admin pages
   if (location.pathname.startsWith('/admin')) {
@@ -49,7 +79,7 @@ export function BottomNav() {
       {navItems.map((item, index) => (
         <motion.button
           key={item.id}
-          onClick={() => navigate(item.path)}
+          onClick={() => handleNavClick(item.path)}
           className="flex-1 relative overflow-hidden"
           whileTap={{ scale: 0.95 }}
           data-testid={`nav-${item.id}`}
