@@ -45,7 +45,7 @@ export function AdminPage() {
   const [newMatch, setNewMatch] = useState({ tournament_id: '', round_id: '', player1: '', player2: '', prediction: '', odds: '', stake: '' });
   
   // Multiple form states
-  const [newMultiple, setNewMultiple] = useState({ name: '', total_odds: '', bets: [], tournament_id: '', round_id: '' });
+  const [newMultiple, setNewMultiple] = useState({ name: '', total_odds: '', stake: '', bets: [], tournament_id: '', round_id: '' });
   const [currentBet, setCurrentBet] = useState({ player1: '', player2: '', prediction: '', odds: '', tournament_name: '' });
   const [roundsForMultiple, setRoundsForMultiple] = useState([]);
 
@@ -350,8 +350,12 @@ export function AdminPage() {
     }
     
     try {
-      await axios.post(`${API}/multiples`, newMultiple);
-      setNewMultiple({ name: '', total_odds: '', bets: [], tournament_id: '', round_id: '' });
+      const multipleData = {
+        ...newMultiple,
+        stake: newMultiple.stake ? parseFloat(newMultiple.stake) : null
+      };
+      await axios.post(`${API}/multiples`, multipleData);
+      setNewMultiple({ name: '', total_odds: '', stake: '', bets: [], tournament_id: '', round_id: '' });
       setSelectedTournamentForMultiple('');
       setRoundsForMultiple([]);
       fetchAllData();
@@ -368,6 +372,20 @@ export function AdminPage() {
       toast.success('Schedina eliminata');
     } catch (error) {
       toast.error('Errore');
+    }
+  };
+
+  const handleUpdateMultipleStatus = async (id, status) => {
+    try {
+      // Find the multiple to get its stake
+      const multiple = multiples.find(m => m.id === id);
+      const stake = multiple?.stake || 10; // Default stake if not set
+      
+      await axios.patch(`${API}/multiples/${id}/status?status=${status}&stake=${stake}`);
+      fetchAllData();
+      toast.success(`Schedina segnata come ${status === 'won' ? 'VINTA' : 'PERSA'}`);
+    } catch (error) {
+      toast.error('Errore nell\'aggiornamento');
     }
   };
 
@@ -720,11 +738,19 @@ export function AdminPage() {
                 value={newMultiple.name}
                 onChange={(e) => setNewMultiple({ ...newMultiple, name: e.target.value })}
               />
-              <Input
-                placeholder="Quota totale (es: 5.50)"
-                value={newMultiple.total_odds}
-                onChange={(e) => setNewMultiple({ ...newMultiple, total_odds: e.target.value })}
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  placeholder="Quota totale (es: 5.50)"
+                  value={newMultiple.total_odds}
+                  onChange={(e) => setNewMultiple({ ...newMultiple, total_odds: e.target.value })}
+                />
+                <Input
+                  placeholder="Puntata € (es: 10)"
+                  type="number"
+                  value={newMultiple.stake || ''}
+                  onChange={(e) => setNewMultiple({ ...newMultiple, stake: e.target.value })}
+                />
+              </div>
 
               {/* Current bets in the multiple */}
               {newMultiple.bets.length > 0 && (
@@ -820,33 +846,68 @@ export function AdminPage() {
             <div className="space-y-3 mt-4">
               <p className="text-sm font-medium text-muted-foreground">Schedine esistenti ({multiples.length}):</p>
               {multiples.map((multiple) => (
-                <Card key={multiple.id} className="overflow-hidden border-amber-500/30">
-                  <CardHeader className="py-3 bg-amber-500/10">
+                <Card key={multiple.id} className={`overflow-hidden ${
+                  multiple.status === 'won' ? 'border-green-500/50 bg-green-500/5' : 
+                  multiple.status === 'lost' ? 'border-red-500/50 bg-red-500/5' : 
+                  'border-amber-500/30'
+                }`}>
+                  <CardHeader className={`py-3 ${
+                    multiple.status === 'won' ? 'bg-green-500/10' : 
+                    multiple.status === 'lost' ? 'bg-red-500/10' : 
+                    'bg-amber-500/10'
+                  }`}>
                     <div className="flex items-center justify-between">
                       <div>
-                        <CardTitle className="text-sm">{multiple.name}</CardTitle>
-                        {multiple.total_odds && (
-                          <p className="text-xs text-muted-foreground">Quota: {multiple.total_odds}</p>
-                        )}
+                        <CardTitle className="text-sm flex items-center gap-2">
+                          {multiple.name}
+                          {multiple.status === 'won' && <span className="text-green-500 text-xs">✅ VINTA</span>}
+                          {multiple.status === 'lost' && <span className="text-red-500 text-xs">❌ PERSA</span>}
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground">
+                          Quota: {multiple.total_odds} | Puntata: €{multiple.stake || 0}
+                        </p>
                       </div>
-                      <Button 
-                        variant="destructive" 
-                        size="sm"
-                        onClick={() => handleDeleteMultiple(multiple.id)}
-                      >
-                        <Trash2 className="h-4 w-4 mr-1" />
-                        Elimina
-                      </Button>
+                      <div className="flex gap-1">
+                        {multiple.status === 'pending' && (
+                          <>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              className="border-green-500 text-green-500 hover:bg-green-500/10"
+                              onClick={() => handleUpdateMultipleStatus(multiple.id, 'won')}
+                            >
+                              ✓ Vinta
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              className="border-red-500 text-red-500 hover:bg-red-500/10"
+                              onClick={() => handleUpdateMultipleStatus(multiple.id, 'lost')}
+                            >
+                              ✗ Persa
+                            </Button>
+                          </>
+                        )}
+                        <Button 
+                          variant="destructive" 
+                          size="sm"
+                          onClick={() => handleDeleteMultiple(multiple.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="py-3 space-y-2">
                     {multiple.bets.map((bet, index) => (
-                      <div key={index} className="text-xs p-2 bg-muted/50 rounded">
-                        <p className="font-medium">{bet.player1} vs {bet.player2}</p>
-                        <p className="text-primary">{bet.prediction}</p>
-                        {bet.tournament_name && (
-                          <p className="text-muted-foreground text-[10px]">{bet.tournament_name}</p>
-                        )}
+                      <div key={index} className="text-xs p-2 bg-muted/50 rounded flex justify-between items-center">
+                        <div>
+                          <p className="font-medium">{bet.player1} vs {bet.player2}</p>
+                          <p className="text-primary">{bet.prediction} {bet.odds ? `@${bet.odds}` : ''}</p>
+                          {bet.tournament_name && (
+                            <p className="text-muted-foreground text-[10px]">{bet.tournament_name}</p>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </CardContent>

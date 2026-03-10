@@ -159,6 +159,8 @@ class Multiple(BaseModel):
     round_id: Optional[str] = None  # Optional for legacy data
     bets: List[MultipleBet] = []
     total_odds: Optional[str] = None  # e.g., "5.50"
+    stake: Optional[float] = None  # Puntata
+    status: str = "pending"  # pending, won, lost
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
 
@@ -168,6 +170,7 @@ class MultipleCreate(BaseModel):
     round_id: str
     bets: List[MultipleBet] = []
     total_odds: Optional[str] = None
+    stake: Optional[float] = None
 
 # ==================== ADMIN PASSWORD ====================
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'change_me_in_production')
@@ -288,11 +291,17 @@ async def update_match(match_id: str, input: MatchUpdate):
 
 @api_router.get("/stats/betting")
 async def get_betting_stats():
-    """Get betting statistics for the candlestick chart"""
+    """Get betting statistics for the candlestick chart (includes matches AND multiples)"""
     # Get all matches with results (won or lost)
     matches = await db.matches.find(
         {"status": {"$in": ["won", "lost"]}},
         {"_id": 0, "player1": 1, "player2": 1, "status": 1, "odds": 1, "stake": 1, "created_at": 1}
+    ).sort("created_at", 1).to_list(200)
+    
+    # Get all multiples with results (won or lost)
+    multiples = await db.multiples.find(
+        {"status": {"$in": ["won", "lost"]}},
+        {"_id": 0, "name": 1, "status": 1, "total_odds": 1, "stake": 1, "created_at": 1}
     ).sort("created_at", 1).to_list(200)
     
     total_bets = 0
@@ -305,13 +314,45 @@ async def get_betting_stats():
     # Data for candlestick chart (each bet is a data point)
     chart_data = []
     
+    # Combine and sort all bets by date
+    all_bets = []
+    
     for match in matches:
         if isinstance(match.get('created_at'), str):
             match['created_at'] = datetime.fromisoformat(match['created_at'])
-        
-        stake = match.get('stake', 0) or 0
-        odds = match.get('odds', 0) or 0
-        status = match.get('status', 'pending')
+        all_bets.append({
+            "type": "match",
+            "name": f"{match.get('player1', '')} vs {match.get('player2', '')}",
+            "status": match.get('status', 'pending'),
+            "odds": match.get('odds', 0) or 0,
+            "stake": match.get('stake', 0) or 0,
+            "created_at": match.get('created_at')
+        })
+    
+    for multiple in multiples:
+        if isinstance(multiple.get('created_at'), str):
+            multiple['created_at'] = datetime.fromisoformat(multiple['created_at'])
+        # Parse total_odds from string to float
+        try:
+            odds = float(multiple.get('total_odds', 0) or 0)
+        except (ValueError, TypeError):
+            odds = 0
+        all_bets.append({
+            "type": "multiple",
+            "name": f"🎯 {multiple.get('name', 'Multipla')}",
+            "status": multiple.get('status', 'pending'),
+            "odds": odds,
+            "stake": multiple.get('stake', 0) or 0,
+            "created_at": multiple.get('created_at')
+        })
+    
+    # Sort all bets by date
+    all_bets.sort(key=lambda x: x['created_at'] if x['created_at'] else datetime.min.replace(tzinfo=timezone.utc))
+    
+    for bet in all_bets:
+        stake = bet['stake']
+        odds = bet['odds']
+        status = bet['status']
         
         if stake > 0:
             total_bets += 1
@@ -330,8 +371,8 @@ async def get_betting_stats():
             
             # Add data point for chart
             chart_data.append({
-                "date": match['created_at'].isoformat(),
-                "match": f"{match.get('player1', '')} vs {match.get('player2', '')}",
+                "date": bet['created_at'].isoformat() if bet['created_at'] else None,
+                "match": bet['name'],
                 "status": status,
                 "stake": stake,
                 "odds": odds,
@@ -601,6 +642,28 @@ async def toggle_multiple(multiple_id: str):
         {"$set": {"is_active": new_status}}
     )
     return {"is_active": new_status}
+
+@api_router.patch("/multiples/{multiple_id}/status")
+async def update_multiple_status(multiple_id: str, status: str, stake: Optional[float] = None):
+    """Update status of a multiple (pending, won, lost)"""
+    if status not in ["pending", "won", "lost"]:
+        raise HTTPException(status_code=400, detail="Invalid status. Must be: pending, won, lost")
+    
+    existing = await db.multiples.find_one({"id": multiple_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Multiple not found")
+    
+    update_data = {"status": status}
+    if stake is not None:
+        update_data["stake"] = stake
+    
+    await db.multiples.update_one(
+        {"id": multiple_id},
+        {"$set": update_data}
+    )
+    
+    updated = await db.multiples.find_one({"id": multiple_id}, {"_id": 0})
+    return updated
 
 # ==================== ADSGRAM REWARD CALLBACK ====================
 class AdsgramRewardRequest(BaseModel):
