@@ -130,9 +130,9 @@ export function HomePage() {
           onClick={() => {
             const tg = window.Telegram?.WebApp;
             if (tg?.openLink) {
-              tg.openLink('https://instagram.com/acebetrading');
+              tg.openLink('https://www.instagram.com/ace_betrading?igsh=djUzYWF2eWhhZjly&utm_source=qr');
             } else {
-              window.open('https://instagram.com/acebetrading', '_blank');
+              window.open('https://www.instagram.com/ace_betrading?igsh=djUzYWF2eWhhZjly&utm_source=qr', '_blank');
             }
           }}
           data-clickable
