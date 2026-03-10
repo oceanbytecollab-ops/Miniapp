@@ -10,8 +10,12 @@ import { PronosticsPage } from "./pages/PronosticsPage";
 import { TournamentPage } from "./pages/TournamentPage";
 import { AdminPage } from "./pages/AdminPage";
 import { Toaster } from "./components/ui/sonner";
+import { useGlobalClickSound } from "./hooks/useClickSound";
 
 function AppContent() {
+  // Enable global click sound on all clickable elements
+  useGlobalClickSound();
+  
   return (
     <div className="max-w-md mx-auto w-full h-full relative bg-background text-foreground flex flex-col overflow-hidden">
       <Header />
