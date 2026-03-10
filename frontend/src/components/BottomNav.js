@@ -99,7 +99,7 @@ export function BottomNav() {
           )}
 
           {/* Content */}
-          <div className="relative z-10 flex flex-col items-center justify-center h-full pt-1">
+          <div className="relative z-10 flex flex-col items-center justify-center h-full">
             <motion.img 
               src={item.icon}
               alt={item.label}
@@ -119,7 +119,7 @@ export function BottomNav() {
               transition={{ type: 'spring', stiffness: 300, damping: 20 }}
             />
             <span 
-              className="text-xs font-black tracking-wider mt-1"
+              className="text-xs font-black tracking-wider absolute bottom-2"
               style={{ 
                 color: item.isActive ? '#ffffff' : 'rgba(255,255,255,0.7)',
                 textShadow: item.isActive 
