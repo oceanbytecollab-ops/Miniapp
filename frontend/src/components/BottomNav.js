@@ -11,8 +11,7 @@ export function BottomNav() {
   }
 
   const isHomeActive = location.pathname === '/';
-  const isPronosticsActive = location.pathname === '/pronostics';
-  const isTorneiActive = location.pathname.startsWith('/tournament');
+  const isPronosticsActive = location.pathname === '/pronostics' || location.pathname.startsWith('/tournament');
 
   const navItems = [
     {
@@ -30,20 +29,10 @@ export function BottomNav() {
       path: '/pronostics',
       label: 'PRONOSTICI',
       icon: 'https://static.prod-images.emergentagent.com/jobs/c7081c75-67ad-442e-a822-285eeab77103/images/fd787eb1ebd6fa0170f01cf4c9ad682e8468b76931e4a62ed97a97b0fe6d42ac.png',
-      bgGradient: 'linear-gradient(180deg, #4a4a4a 0%, #2d2d2d 50%, #1a1a1a 100%)',
+      bgGradient: 'linear-gradient(180deg, #228B22 0%, #166534 50%, #14532d 100%)',
       rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.1) 0%, transparent 70%)',
       isActive: isPronosticsActive,
-      glowColor: 'rgba(74, 222, 128, 0.6)'
-    },
-    {
-      id: 'tornei',
-      path: '/pronostics',
-      label: 'TORNEI',
-      icon: 'https://static.prod-images.emergentagent.com/jobs/c7081c75-67ad-442e-a822-285eeab77103/images/534ab1060c4c5df805985768a43bf7c990b5c7962e597419cc766916378d3cba.png',
-      bgGradient: 'linear-gradient(180deg, #dc2626 0%, #991b1b 50%, #7f1d1d 100%)',
-      rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)',
-      isActive: isTorneiActive,
-      glowColor: 'rgba(220, 38, 38, 0.6)'
+      glowColor: 'rgba(34, 197, 94, 0.6)'
     }
   ];
 
