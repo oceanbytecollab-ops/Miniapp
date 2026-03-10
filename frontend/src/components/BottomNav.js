@@ -28,11 +28,15 @@ export function BottomNav() {
         whileTap={{ scale: 0.9 }}
         data-testid="nav-home"
       >
-        <img 
-          src="https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/le9hszaj_IMG_1765.png"
-          alt="Home"
-          className="h-20 w-20 object-contain rounded-2xl shadow-lg"
-          style={{ filter: isHomeActive ? 'none' : 'grayscale(40%) opacity(0.6)' }}
+        <div 
+          className="h-20 w-20 rounded-2xl shadow-lg overflow-hidden"
+          style={{ 
+            backgroundImage: 'url(https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/le9hszaj_IMG_1765.png)',
+            backgroundSize: '130%',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            filter: isHomeActive ? 'none' : 'grayscale(40%) opacity(0.6)'
+          }}
         />
       </motion.button>
 
