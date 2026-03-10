@@ -113,14 +113,14 @@ export function HomePage() {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="px-4 py-6 pb-24 space-y-8"
+      className="px-4 py-4 pb-24 space-y-4"
       data-testid="home-page"
     >
       {/* Tournaments Sidebar on the right */}
       <TournamentsSidebar tournamentsData={tournaments} />
 
       {/* Hero Section */}
-      <section className="text-center space-y-4">
+      <section className="space-y-3">
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -148,21 +148,26 @@ export function HomePage() {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.3 }}
+          className="w-full"
         >
-          <Button
-            size="lg"
-            className="bg-[#0088cc] hover:bg-[#0077b5] text-white font-semibold shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all"
+          <button
             onClick={handleTelegramClick}
             data-testid="telegram-channel-btn"
+            className="w-full py-4 px-6 rounded-xl font-bold text-white text-lg flex items-center justify-center gap-3 transition-all active:scale-95"
+            style={{
+              background: 'linear-gradient(135deg, #0088cc 0%, #00aaff 50%, #0088cc 100%)',
+              boxShadow: '0 4px 15px rgba(0, 136, 204, 0.4), inset 0 1px 0 rgba(255,255,255,0.2)',
+              border: '1px solid rgba(255,255,255,0.1)'
+            }}
           >
-            <Send className="mr-2 h-4 w-4" />
-            {t('followTelegram')}
-          </Button>
+            <Send className="h-5 w-5" />
+            <span>SEGUI IL CANALE TELEGRAM</span>
+          </button>
         </motion.div>
       </section>
 
       {/* Stats Section - Candlestick Chart */}
-      <section className="space-y-4">
+      <section className="space-y-3">
         {/* Profit Display */}
         <motion.div
           initial={{ y: 20, opacity: 0 }}
@@ -246,13 +251,13 @@ export function HomePage() {
       </section>
 
       {/* Bookmakers Section */}
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex items-center gap-2">
           <Gift className="h-5 w-5 text-primary" />
           <h2 className="text-lg font-semibold">{t('bonusBookmakers')}</h2>
         </div>
 
-        <div className="grid gap-3">
+        <div className="grid gap-2">
           {bookmakers.map((bookmaker, index) => (
             <motion.div
               key={bookmaker.id}
