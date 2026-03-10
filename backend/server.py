@@ -148,6 +148,7 @@ class MultipleBet(BaseModel):
     player1: str
     player2: str
     prediction: str
+    odds: Optional[float] = None
     tournament_name: str = ""
 
 class Multiple(BaseModel):

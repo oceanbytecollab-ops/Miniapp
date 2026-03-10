@@ -46,7 +46,7 @@ export function AdminPage() {
   
   // Multiple form states
   const [newMultiple, setNewMultiple] = useState({ name: '', total_odds: '', bets: [], tournament_id: '', round_id: '' });
-  const [currentBet, setCurrentBet] = useState({ player1: '', player2: '', prediction: '', tournament_name: '' });
+  const [currentBet, setCurrentBet] = useState({ player1: '', player2: '', prediction: '', odds: '', tournament_name: '' });
   const [roundsForMultiple, setRoundsForMultiple] = useState([]);
 
   // Selected filters
@@ -312,11 +312,15 @@ export function AdminPage() {
       toast.error('Compila tutti i campi della giocata');
       return;
     }
+    const betToAdd = {
+      ...currentBet,
+      odds: currentBet.odds ? parseFloat(currentBet.odds) : null
+    };
     setNewMultiple({
       ...newMultiple,
-      bets: [...newMultiple.bets, { ...currentBet }]
+      bets: [...newMultiple.bets, betToAdd]
     });
-    setCurrentBet({ player1: '', player2: '', prediction: '', tournament_name: '' });
+    setCurrentBet({ player1: '', player2: '', prediction: '', odds: '', tournament_name: '' });
     toast.success('Giocata aggiunta alla schedina');
   };
 
@@ -730,7 +734,7 @@ export function AdminPage() {
                     <div key={index} className="flex items-center justify-between bg-card p-2 rounded-lg text-xs">
                       <div>
                         <p className="font-medium">{bet.player1} vs {bet.player2}</p>
-                        <p className="text-muted-foreground">{bet.prediction}</p>
+                        <p className="text-muted-foreground">{bet.prediction} {bet.odds ? `@${bet.odds}` : ''}</p>
                       </div>
                       <Button 
                         variant="ghost" 
@@ -779,6 +783,14 @@ export function AdminPage() {
                   placeholder="Pronostico (es: Over 22.5 Games)"
                   value={currentBet.prediction}
                   onChange={(e) => setCurrentBet({ ...currentBet, prediction: e.target.value })}
+                  className="text-xs"
+                />
+                <Input
+                  placeholder="Quota (es: 1.85)"
+                  type="number"
+                  step="0.01"
+                  value={currentBet.odds}
+                  onChange={(e) => setCurrentBet({ ...currentBet, odds: e.target.value })}
                   className="text-xs"
                 />
                 <Button 

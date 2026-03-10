@@ -4,80 +4,258 @@ import { Button } from '../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { MatchCard } from '../components/MatchCard';
 import { AdUnlock } from '../components/AdUnlock';
-import { ArrowLeft, Trophy, Layers, TrendingUp } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowLeft, Trophy, Layers, TrendingUp, X, Sparkles, Target } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+// Premium Multiple Details Modal
+function MultipleDetailsModal({ multiple, isOpen, onClose }) {
+  if (!isOpen) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0, y: 20 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.9, opacity: 0, y: 20 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+          className="w-full max-w-sm rounded-2xl overflow-hidden"
+          style={{
+            background: 'linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(79, 172, 254, 0.15)'
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header with gradient */}
+          <div 
+            className="relative px-5 py-4"
+            style={{
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)'
+            }}
+          >
+            <button
+              onClick={onClose}
+              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+            >
+              <X className="h-4 w-4 text-white" />
+            </button>
+            
+            <div className="flex items-center gap-3">
+              <div 
+                className="w-12 h-12 rounded-xl flex items-center justify-center"
+                style={{
+                  background: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+                  boxShadow: '0 4px 15px rgba(252, 182, 159, 0.4)'
+                }}
+              >
+                <Sparkles className="h-6 w-6 text-orange-600" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-white">{multiple.name}</h2>
+                <p className="text-white/80 text-sm flex items-center gap-1">
+                  <Target className="h-3 w-3" />
+                  {multiple.bets?.length || 0} selezioni
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Bets List */}
+          <div className="px-4 py-4 space-y-2 max-h-[50vh] overflow-y-auto">
+            {multiple.bets?.map((bet, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className="rounded-xl p-3 relative overflow-hidden"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
+                  border: '1px solid rgba(255,255,255,0.1)'
+                }}
+              >
+                {/* Match number badge */}
+                <div 
+                  className="absolute -top-1 -left-1 w-6 h-6 rounded-br-lg flex items-center justify-center text-xs font-bold"
+                  style={{
+                    background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'
+                  }}
+                >
+                  {index + 1}
+                </div>
+                
+                <div className="pl-4">
+                  {/* Players */}
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-white font-semibold text-sm">{bet.player1}</span>
+                    <span className="text-gray-400 text-xs">vs</span>
+                    <span className="text-white font-semibold text-sm">{bet.player2}</span>
+                  </div>
+                  
+                  {/* Tournament name if available */}
+                  {bet.tournament_name && (
+                    <p className="text-gray-400 text-xs mb-2">{bet.tournament_name}</p>
+                  )}
+                  
+                  {/* Prediction and Odds Row */}
+                  <div className="flex items-center justify-between">
+                    <div 
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold"
+                      style={{
+                        background: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
+                        color: '#fff',
+                        boxShadow: '0 2px 10px rgba(56, 239, 125, 0.3)'
+                      }}
+                    >
+                      {bet.prediction}
+                    </div>
+                    
+                    {bet.odds && (
+                      <div 
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"
+                        style={{
+                          background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                          color: '#fff',
+                          boxShadow: '0 2px 10px rgba(245, 87, 108, 0.3)'
+                        }}
+                      >
+                        <TrendingUp className="h-3 w-3" />
+                        @{bet.odds}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Total Odds Footer */}
+          <div 
+            className="px-5 py-4 border-t border-white/10"
+            style={{
+              background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.2) 100%)'
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-gray-300 font-medium">Quota Totale</span>
+              <div 
+                className="px-5 py-2 rounded-xl text-lg font-black flex items-center gap-2"
+                style={{
+                  background: 'linear-gradient(135deg, #f5af19 0%, #f12711 100%)',
+                  color: '#fff',
+                  boxShadow: '0 4px 20px rgba(241, 39, 17, 0.4)'
+                }}
+              >
+                <TrendingUp className="h-5 w-5" />
+                @{multiple.total_odds}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 // Inline MultipleCard component
 function MultipleCard({ multiple, index }) {
   const { t, isPredictionUnlocked } = useApp();
   const isUnlocked = isPredictionUnlocked(`multiple-${multiple.id}`);
+  const [showDetails, setShowDetails] = useState(false);
+
+  const handleCardClick = () => {
+    if (isUnlocked) {
+      setShowDetails(true);
+    }
+  };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
-      className="bg-gradient-to-br from-amber-500/10 to-orange-500/10 text-card-foreground rounded-xl shadow-sm border border-amber-500/30 relative overflow-hidden"
-      data-testid={`multiple-card-${multiple.id}`}
-    >
-      <div className={`${!isUnlocked ? 'blur-sm select-none pointer-events-none' : ''}`}>
-        <div className="px-4 py-3 border-b border-amber-500/20 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center">
-              <Layers className="h-4 w-4 text-amber-600" />
+    <>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: index * 0.05 }}
+        className="bg-gradient-to-br from-amber-500/10 to-orange-500/10 text-card-foreground rounded-xl shadow-sm border border-amber-500/30 relative overflow-hidden cursor-pointer"
+        onClick={handleCardClick}
+        data-testid={`multiple-card-${multiple.id}`}
+      >
+        <div className={`${!isUnlocked ? 'blur-sm select-none pointer-events-none' : ''}`}>
+          <div className="px-4 py-3 border-b border-amber-500/20 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center">
+                <Layers className="h-4 w-4 text-amber-600" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm">{multiple.name}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {multiple.bets?.length || 0} {t('selections') || 'selezioni'}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-sm">{multiple.name}</h3>
-              <p className="text-xs text-muted-foreground">
-                {multiple.bets?.length || 0} {t('selections') || 'selezioni'}
-              </p>
-            </div>
+            
+            {multiple.total_odds && (
+              <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/30">
+                <TrendingUp className="h-3 w-3 text-amber-600" />
+                <span className="font-bold text-amber-600 text-sm">
+                  @{multiple.total_odds}
+                </span>
+              </div>
+            )}
           </div>
           
-          {multiple.total_odds && (
-            <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/30">
-              <TrendingUp className="h-3 w-3 text-amber-600" />
-              <span className="font-bold text-amber-600 text-sm">
-                @{multiple.total_odds}
-              </span>
-            </div>
-          )}
-        </div>
-        
-        <div className="p-4 space-y-2">
-          {multiple.bets?.map((bet, betIndex) => (
-            <div 
-              key={betIndex}
-              className="flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-background/50 border border-border/30"
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-medium truncate">{bet.player1}</span>
-                  <span className="text-muted-foreground">vs</span>
-                  <span className="font-medium truncate">{bet.player2}</span>
-                </div>
-                {bet.tournament_name && (
-                  <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
-                    {bet.tournament_name}
+          {/* Preview - show "Tap to view details" when unlocked */}
+          <div className="p-4">
+            {isUnlocked ? (
+              <div className="flex items-center justify-center gap-2 py-2 text-amber-600">
+                <Sparkles className="h-4 w-4" />
+                <span className="text-sm font-medium">Tocca per vedere i dettagli</span>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {multiple.bets?.slice(0, 2).map((bet, betIndex) => (
+                  <div 
+                    key={betIndex}
+                    className="flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-background/50 border border-border/30"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="font-medium truncate">{bet.player1}</span>
+                        <span className="text-muted-foreground">vs</span>
+                        <span className="font-medium truncate">{bet.player2}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {multiple.bets?.length > 2 && (
+                  <p className="text-xs text-center text-muted-foreground">
+                    +{multiple.bets.length - 2} altre partite
                   </p>
                 )}
               </div>
-              <div className="flex-shrink-0">
-                <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded">
-                  {bet.prediction}
-                </span>
-              </div>
-            </div>
-          ))}
+            )}
+          </div>
         </div>
-      </div>
 
-      {!isUnlocked && <AdUnlock matchId={`multiple-${multiple.id}`} />}
-    </motion.div>
+        {!isUnlocked && <AdUnlock matchId={`multiple-${multiple.id}`} />}
+      </motion.div>
+
+      {/* Premium Details Modal */}
+      <MultipleDetailsModal 
+        multiple={multiple} 
+        isOpen={showDetails} 
+        onClose={() => setShowDetails(false)} 
+      />
+    </>
   );
 }
 
