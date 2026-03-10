@@ -125,12 +125,22 @@ export function HomePage() {
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.1 }}
-          className="w-full max-w-sm mx-auto"
+          className="w-full mx-auto overflow-hidden rounded-xl"
+          onClick={() => {
+            const tg = window.Telegram?.WebApp;
+            if (tg?.openLink) {
+              tg.openLink('https://instagram.com/acebetrading');
+            } else {
+              window.open('https://instagram.com/acebetrading', '_blank');
+            }
+          }}
+          style={{ cursor: 'pointer' }}
         >
           <img 
-            src="https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/5cfn5n3o_CCD15575-8B54-4CDE-B321-2CA059EA95A4.png" 
-            alt="Pronostici Tennis"
-            className="w-full h-auto"
+            src="https://customer-assets.emergentagent.com/job_c7081c75-67ad-442e-a822-285eeab77103/artifacts/k6e5na8d_IMG_1779.png" 
+            alt="Seguimi su Instagram"
+            className="w-full h-auto object-cover"
+            style={{ display: 'block' }}
           />
         </motion.div>
 
