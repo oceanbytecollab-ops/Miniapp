@@ -113,19 +113,19 @@ export function HomePage() {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="px-4 py-4 pb-24 space-y-4"
+      className="px-3 pb-24"
       data-testid="home-page"
     >
       {/* Tournaments Sidebar on the right */}
       <TournamentsSidebar tournamentsData={tournaments} />
 
       {/* Hero Section */}
-      <section className="space-y-3">
+      <section className="space-y-2 pt-2">
         <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
+          initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.1 }}
-          className="w-full mx-auto overflow-hidden rounded-xl"
+          className="w-full mx-auto overflow-hidden rounded-lg"
           onClick={() => {
             const tg = window.Telegram?.WebApp;
             if (tg?.openLink) {
@@ -167,7 +167,7 @@ export function HomePage() {
       </section>
 
       {/* Stats Section - Candlestick Chart */}
-      <section className="space-y-3">
+      <section className="space-y-3 mt-3">
         {/* Profit Display */}
         <motion.div
           initial={{ y: 20, opacity: 0 }}
@@ -251,7 +251,7 @@ export function HomePage() {
       </section>
 
       {/* Bookmakers Section */}
-      <section className="space-y-3">
+      <section className="space-y-3 mt-3">
         <div className="flex items-center gap-2">
           <Gift className="h-5 w-5 text-primary" />
           <h2 className="text-lg font-semibold">{t('bonusBookmakers')}</h2>

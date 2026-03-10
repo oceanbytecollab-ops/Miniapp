@@ -27,7 +27,7 @@ export function Header() {
 
   return (
     <header 
-      className="sticky top-0 z-30 bg-background/80 header-blur border-b border-border/50 px-4 py-3"
+      className="sticky top-0 z-30 bg-background/80 header-blur border-b border-border/50 px-4 py-2"
       data-testid="header"
     >
       {/* Top row - User info and controls */}
