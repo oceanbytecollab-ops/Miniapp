@@ -14,19 +14,21 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 - Sistema ads (5 sec countdown) per sbloccare pronostici
 - Pannello admin protetto
 
-## What's Been Implemented (08/03/2026)
+## What's Been Implemented (10/03/2026)
 
 ### Frontend (React + TailwindCSS + Framer Motion)
 - ✅ Header con avatar, nome tipster, toggle tema/lingua, pulsante Telegram
-- ✅ Bottom Navigation (Home, Pronostici) - rimosso VIP
+- ✅ Bottom Navigation (Home, Pronostici) - **Redesign completato 10/03/2026**: Due pulsanti omogenei 50/50, icona + testo, effetto attivo blu gradiente
 - ✅ Home Page con Hero section, bottone "Segui Canale Telegram", statistiche Win Rate/ROI/Pronostici
 - ✅ Sezione Bonus Bookmakers (NetBet, E-Play24, Planetwin365, Sportaza)
 - ✅ Sidebar tornei con animazione slide da destra (5 Slam precaricati)
 - ✅ Pagina Pronostici con lista tornei con immagini
 - ✅ Pagina Torneo con dropdown turni e card partite + schedine multiple
-- ✅ Sistema Ads Unlock (5 sec countdown simulato per ogni partita e multiple)
+- ✅ Sistema Ads Unlock (**Monetag integrato** - Zone ID: 10705421, con fallback 5 sec countdown)
 - ✅ Pannello Admin completo (CRUD tornei, turni, partite, multiple, settings Telegram)
-- ✅ **MultipleCard component** - Card per schedine accumulator con design distintivo (gradiente ambra/arancione)
+- ✅ **MultipleCard component** - Card per schedine accumulator con design distintivo
+- ✅ **Grafico Storico Profitto** - Bar chart dinamico con react-apexcharts
+- ✅ **Gestione Status Partite** - Admin può marcare partite come "Vinta" o "Persa" con stake/odds
 
 ### Backend (FastAPI + MongoDB)
 - ✅ API Tornei (CRUD)

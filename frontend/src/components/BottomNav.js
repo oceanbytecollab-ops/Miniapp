@@ -1,12 +1,9 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useApp } from '../contexts/AppContext';
-import { Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export function BottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useApp();
 
   // Don't show on admin pages
   if (location.pathname.startsWith('/admin')) {
@@ -16,51 +13,83 @@ export function BottomNav() {
   const isHomeActive = location.pathname === '/';
   const isPronosticsActive = location.pathname === '/pronostics';
 
+  // Shared button style for consistency
+  const buttonBaseClass = "w-1/2 flex items-center justify-center py-3";
+  
   return (
     <nav 
-      className="fixed bottom-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-lg border-t border-border h-24 flex items-center justify-around bottom-nav safe-area-bottom"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-[#0a0f1a] border-t border-cyan-500/20 flex safe-area-bottom"
+      style={{ height: '90px' }}
       data-testid="bottom-nav"
     >
-      {/* Home Button - Extra Big Icon */}
+      {/* Home Button - 50% width */}
       <motion.button
         onClick={() => navigate('/')}
-        className="flex flex-col items-center justify-center rounded-lg transition-all"
-        whileTap={{ scale: 0.9 }}
+        className={buttonBaseClass}
+        whileTap={{ scale: 0.95 }}
         data-testid="nav-home"
       >
         <div 
-          className="h-20 w-20 rounded-2xl shadow-lg overflow-hidden"
-          style={{ 
-            backgroundImage: 'url(https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/le9hszaj_IMG_1765.png)',
-            backgroundSize: '130%',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-            filter: isHomeActive ? 'none' : 'grayscale(40%) opacity(0.6)'
+          className="flex flex-col items-center justify-center gap-1 px-6 py-2 rounded-xl transition-all"
+          style={{
+            background: isHomeActive 
+              ? 'linear-gradient(135deg, #0066cc 0%, #0099ff 100%)' 
+              : 'transparent',
+            boxShadow: isHomeActive ? '0 4px 15px rgba(0, 102, 204, 0.4)' : 'none'
           }}
-        />
+        >
+          <img 
+            src="https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/le9hszaj_IMG_1765.png"
+            alt="Home"
+            className="h-10 w-10 object-contain"
+            style={{
+              filter: isHomeActive ? 'brightness(1.2)' : 'grayscale(30%) opacity(0.7)'
+            }}
+          />
+          <span 
+            className="text-xs font-medium"
+            style={{ 
+              color: isHomeActive ? '#ffffff' : '#6b7280'
+            }}
+          >
+            Home
+          </span>
+        </div>
       </motion.button>
 
-      {/* Pronostics Button */}
+      {/* Pronostics Button - 50% width */}
       <motion.button
         onClick={() => navigate('/pronostics')}
-        className={`flex flex-col items-center justify-center gap-1 px-6 py-2 rounded-lg transition-colors ${
-          isPronosticsActive 
-            ? 'text-primary' 
-            : 'text-muted-foreground hover:text-foreground'
-        }`}
-        whileTap={{ scale: 0.9 }}
+        className={buttonBaseClass}
+        whileTap={{ scale: 0.95 }}
         data-testid="nav-pronostics"
       >
-        <Trophy className={`h-8 w-8 ${isPronosticsActive ? 'text-primary' : ''}`} />
-        <span className="text-sm font-semibold">{t('pronostics')}</span>
-        {isPronosticsActive && (
-          <motion.div
-            layoutId="activeTab"
-            className="absolute bottom-1 w-8 h-1 bg-primary rounded-full"
-            initial={false}
-            transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+        <div 
+          className="flex flex-col items-center justify-center gap-1 px-6 py-2 rounded-xl transition-all"
+          style={{
+            background: isPronosticsActive 
+              ? 'linear-gradient(135deg, #0066cc 0%, #0099ff 100%)' 
+              : 'transparent',
+            boxShadow: isPronosticsActive ? '0 4px 15px rgba(0, 102, 204, 0.4)' : 'none'
+          }}
+        >
+          <img 
+            src="https://customer-assets.emergentagent.com/job_3ce426cd-26d7-4e41-b292-a512d0b271cf/artifacts/il86xr8t_IMG_1768.png"
+            alt="Pronostici"
+            className="h-10 w-10 object-contain"
+            style={{
+              filter: isPronosticsActive ? 'brightness(1.2)' : 'grayscale(30%) opacity(0.7)'
+            }}
           />
-        )}
+          <span 
+            className="text-xs font-medium"
+            style={{ 
+              color: isPronosticsActive ? '#ffffff' : '#6b7280'
+            }}
+          >
+            Pronostici
+          </span>
+        </div>
       </motion.button>
     </nav>
   );
