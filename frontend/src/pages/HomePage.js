@@ -120,12 +120,13 @@ export function HomePage() {
       <TournamentsSidebar tournamentsData={tournaments} />
 
       {/* Hero Section */}
-      <section className="space-y-2 pt-2">
+      <section className="space-y-2 pt-1">
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.1 }}
           className="w-full mx-auto overflow-hidden rounded-lg"
+          style={{ height: '85px' }}
           onClick={() => {
             const tg = window.Telegram?.WebApp;
             if (tg?.openLink) {
@@ -134,13 +135,17 @@ export function HomePage() {
               window.open('https://instagram.com/acebetrading', '_blank');
             }
           }}
-          style={{ cursor: 'pointer' }}
+          data-clickable
         >
           <img 
             src="https://customer-assets.emergentagent.com/job_c7081c75-67ad-442e-a822-285eeab77103/artifacts/k6e5na8d_IMG_1779.png" 
             alt="Seguimi su Instagram"
-            className="w-full h-auto object-cover"
-            style={{ display: 'block' }}
+            className="w-full h-full object-cover object-center"
+            style={{ 
+              display: 'block',
+              transform: 'scale(1.15)',
+              cursor: 'pointer'
+            }}
           />
         </motion.div>
 
