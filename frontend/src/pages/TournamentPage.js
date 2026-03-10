@@ -16,14 +16,36 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
   // Prevent body scroll when modal is open
   useEffect(() => {
     if (isOpen) {
+      // Save current scroll position
+      const scrollY = window.scrollY;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
       document.body.style.overflow = 'hidden';
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      // Restore scroll position
+      const scrollY = document.body.style.top;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.overflow = '';
+      window.scrollTo(0, parseInt(scrollY || '0') * -1);
     };
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  // Prevent touch move on overlay
+  const handleTouchMove = (e) => {
+    const target = e.target;
+    const scrollableContent = target.closest('[data-scrollable]');
+    if (!scrollableContent) {
+      e.preventDefault();
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -33,6 +55,7 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
+        onTouchMove={handleTouchMove}
         style={{ touchAction: 'none' }}
       >
         <motion.div
@@ -87,9 +110,11 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
           {/* Bets List */}
           <div 
             className="px-4 py-4 space-y-2 overflow-y-auto flex-1"
+            data-scrollable="true"
             style={{ 
               overscrollBehavior: 'contain',
-              WebkitOverflowScrolling: 'touch'
+              WebkitOverflowScrolling: 'touch',
+              touchAction: 'pan-y'
             }}
           >
             {multiple.bets?.map((bet, index) => (
