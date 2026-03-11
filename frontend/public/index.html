@@ -12,13 +12,32 @@
         <script src="https://telegram.org/js/telegram-web-app.js"></script>
         <!-- Monetag SDK -->
         <script src="//libtl.com/sdk.js" data-zone="10705421" data-sdk="show_10705421"></script>
-        <!-- RichPartners Telegram Ads SDK -->
-        <script src="https://richinfo.co/richpartners/telegram/js/tg-ob.js"></script>
+        <!-- RichPartners Telegram Ads SDK - load script only, init manually -->
         <script>
-            window.TelegramAdsController = new TelegramAdsController();
-            window.TelegramAdsController.initialize({
-              pubId: "1004723",
-              appId: "6478",
+            // RichPartners will be initialized manually when needed
+            window.RichPartnersConfig = {
+                pubId: "1004723",
+                appId: "6478",
+                autoShow: false
+            };
+        </script>
+        <script src="https://richinfo.co/richpartners/telegram/js/tg-ob.js" defer></script>
+        <script>
+            // Initialize RichPartners after script loads, preventing auto-show
+            window.addEventListener('load', function() {
+                if (typeof TelegramAdsController !== 'undefined' && !window.TelegramAdsController) {
+                    try {
+                        window.TelegramAdsController = new TelegramAdsController();
+                        window.TelegramAdsController.initialize({
+                            pubId: "1004723",
+                            appId: "6478",
+                            autoShow: false
+                        });
+                        console.log('RichPartners initialized with autoShow: false');
+                    } catch (e) {
+                        console.error('Error initializing RichPartners:', e);
+                    }
+                }
             });
         </script>
         <title>ATP PRO TEAM - Pronostici Tennis</title>

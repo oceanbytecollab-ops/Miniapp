@@ -18,7 +18,6 @@ const TASK_REQUIREMENTS = {
   5: 30
 };
 
-// Task configuration
 const TASK_CONFIG = {
   1: { provider: 'monetag', available: true },
   2: { provider: 'richpartners', available: true },
@@ -27,7 +26,7 @@ const TASK_CONFIG = {
   5: { provider: 'coming_soon', available: false }
 };
 
-const TON_USD_RATE = 5.50; // 1 TON = $5.50 USD
+// TON rate will be fetched from API
 
 export function EarnPage() {
   const { user } = useTelegram();
@@ -41,9 +40,22 @@ export function EarnPage() {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawals, setWithdrawals] = useState([]);
+  const [tonRate, setTonRate] = useState(5.50); // Default fallback
 
   const userId = user?.id?.toString() || 'anonymous';
   const telegramUsername = user?.username || '';
+
+  // Fetch TON rate from API
+  const fetchTonRate = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API}/ton/rate`);
+      if (response.data?.rate) {
+        setTonRate(response.data.rate);
+      }
+    } catch (error) {
+      console.error('Error fetching TON rate:', error);
+    }
+  }, []);
 
   // Fetch user earnings
   const fetchEarnings = useCallback(async () => {
@@ -68,9 +80,14 @@ export function EarnPage() {
   }, [userId]);
 
   useEffect(() => {
+    fetchTonRate();
     fetchEarnings();
     fetchWithdrawals();
-  }, [fetchEarnings, fetchWithdrawals]);
+    
+    // Refresh TON rate every 60 seconds
+    const rateInterval = setInterval(fetchTonRate, 60000);
+    return () => clearInterval(rateInterval);
+  }, [fetchTonRate, fetchEarnings, fetchWithdrawals]);
 
   // Cooldown timer
   useEffect(() => {
@@ -143,40 +160,107 @@ export function EarnPage() {
   // Show Monetag ad
   const showMonetagAd = () => {
     return new Promise((resolve, reject) => {
-      if (window.show_preroll) {
+      console.log('Attempting to show Monetag ad...');
+      console.log('Available functions:', {
+        show_10705421: typeof window.show_10705421,
+        show_preroll: typeof window.show_preroll,
+        monetag: typeof window.monetag
+      });
+      
+      // Primary method - zone-specific function
+      if (typeof window.show_10705421 === 'function') {
         try {
-          window.show_preroll(() => {
+          console.log('Using show_10705421...');
+          window.show_10705421(() => {
+            console.log('Monetag ad completed via show_10705421');
             resolve();
           });
+          return;
         } catch (e) {
-          reject(e);
+          console.error('show_10705421 error:', e);
         }
-      } else {
-        reject(new Error('Monetag not available'));
       }
+      
+      // Fallback - show_preroll
+      if (typeof window.show_preroll === 'function') {
+        try {
+          console.log('Using show_preroll...');
+          window.show_preroll(() => {
+            console.log('Monetag ad completed via show_preroll');
+            resolve();
+          });
+          return;
+        } catch (e) {
+          console.error('show_preroll error:', e);
+        }
+      }
+      
+      // If nothing worked, reject
+      console.error('No Monetag function available');
+      reject(new Error('Monetag not available'));
     });
   };
 
-  // Show RichPartners ad
+  // Show RichPartners ad - only when explicitly called
   const showRichPartnersAd = () => {
     return new Promise((resolve, reject) => {
-      if (window.TelegramAdsController && window.TelegramAdsController.showAd) {
+      console.log('Attempting to show RichPartners ad...');
+      console.log('TelegramAdsController:', window.TelegramAdsController);
+      
+      if (window.TelegramAdsController) {
         try {
-          window.TelegramAdsController.showAd({
-            onAdCompleted: () => {
+          // Log available methods
+          console.log('Available methods:', Object.keys(window.TelegramAdsController));
+          console.log('showAd type:', typeof window.TelegramAdsController.showAd);
+          console.log('show type:', typeof window.TelegramAdsController.show);
+          
+          // Method 1: showAd with callbacks
+          if (typeof window.TelegramAdsController.showAd === 'function') {
+            console.log('Using showAd method...');
+            window.TelegramAdsController.showAd({
+              onAdCompleted: () => {
+                console.log('RichPartners ad completed');
+                resolve();
+              },
+              onAdError: (error) => {
+                console.error('RichPartners ad error:', error);
+                reject(error);
+              },
+              onAdClosed: () => {
+                console.log('RichPartners ad closed');
+                resolve();
+              }
+            });
+            return;
+          }
+          
+          // Method 2: show() simple function
+          if (typeof window.TelegramAdsController.show === 'function') {
+            console.log('Using show method...');
+            window.TelegramAdsController.show(() => {
+              console.log('RichPartners ad completed via show()');
               resolve();
-            },
-            onAdError: (error) => {
-              reject(error);
-            },
-            onAdClosed: () => {
+            });
+            return;
+          }
+          
+          // Method 3: Try direct call
+          if (typeof window.TelegramAdsController === 'function') {
+            console.log('Calling TelegramAdsController directly...');
+            window.TelegramAdsController(() => {
+              console.log('RichPartners ad completed via direct call');
               resolve();
-            }
-          });
+            });
+            return;
+          }
+          
+          reject(new Error('No suitable RichPartners method found'));
         } catch (e) {
+          console.error('RichPartners error:', e);
           reject(e);
         }
       } else {
+        console.log('TelegramAdsController not found on window');
         reject(new Error('RichPartners not available'));
       }
     });
@@ -214,14 +298,29 @@ export function EarnPage() {
     setWatchingAd(true);
     
     try {
-      try {
-        if (taskConfig.provider === 'monetag') {
-          await showMonetagAd();
-        } else if (taskConfig.provider === 'richpartners') {
-          await showRichPartnersAd();
+      // Try to show the ad with a timeout
+      const adPromise = new Promise(async (resolve, reject) => {
+        try {
+          if (taskConfig.provider === 'monetag') {
+            await showMonetagAd();
+          } else if (taskConfig.provider === 'richpartners') {
+            await showRichPartnersAd();
+          }
+          resolve();
+        } catch (e) {
+          reject(e);
         }
+      });
+      
+      // Set a 3 second timeout for the ad to start
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Ad timeout')), 3000);
+      });
+      
+      try {
+        await Promise.race([adPromise, timeoutPromise]);
       } catch (adError) {
-        console.log('Ad provider failed, using fallback:', adError);
+        console.log('Ad provider failed or timed out, using fallback:', adError);
         await simulateAd();
       }
       
@@ -306,7 +405,7 @@ export function EarnPage() {
           </span>
         </div>
         <p className="text-white/70 text-xs mt-2">
-          ≈ {((earnings?.balance || 0) / TON_USD_RATE).toFixed(6)} TON
+          ≈ {((earnings?.balance || 0) / tonRate).toFixed(6)} TON
         </p>
         <p className="text-white/60 text-xs">
           {earnings?.total_ads_watched || 0} annunci guardati in totale
@@ -620,13 +719,13 @@ export function EarnPage() {
                   />
                   {withdrawAmount && !isNaN(parseFloat(withdrawAmount)) && (
                     <p className="text-xs text-cyan-400 mt-1">
-                      ≈ {(parseFloat(withdrawAmount) / TON_USD_RATE).toFixed(6)} TON
+                      ≈ {(parseFloat(withdrawAmount) / tonRate).toFixed(6)} TON
                     </p>
                   )}
                 </div>
 
                 <div className="text-xs text-amber-400 bg-amber-500/10 p-2 rounded-lg">
-                  Tasso di conversione: 1 TON = ${TON_USD_RATE} USD
+                  Tasso di conversione: 1 TON = ${tonRate.toFixed(2)} USD
                 </div>
 
                 <Button

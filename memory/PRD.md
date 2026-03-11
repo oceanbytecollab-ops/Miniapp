@@ -1,11 +1,12 @@
 # Tennis Predictions Mini App - PRD
 
 ## Problem Statement
-Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp mobile. L'app permette agli utenti di vedere pronostici dopo una pubblicità simulata.
+Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp mobile. L'app permette agli utenti di vedere pronostici dopo una pubblicità simulata, guadagnare guardando ads, e ritirare i guadagni in TON.
 
 ## User Personas
 1. **Scommettitore Tennis** - Cerca pronostici affidabili per le partite
 2. **Admin/Tipster** - Gestisce tornei, partite e pronostici
+3. **Utente Earning** - Guarda ads per guadagnare e ritirare in TON
 
 ## Core Requirements
 - Mobile-first design (max-w-md container)
@@ -13,54 +14,55 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 - Lingua IT/EN
 - Sistema ads (5 sec countdown) per sbloccare pronostici
 - Pannello admin protetto
+- Sistema "Watch Ads & Earn" con prelievi TON
 
-## What's Been Implemented (10/03/2026)
+## What's Been Implemented
+
+### 11/03/2026 - Fix Ads & TON Live Price
+- ✅ **Prezzo TON Live** - Integrazione CryptoCompare API per prezzo real-time (era hardcoded a $5.50)
+- ✅ **Fix Monetag Ads** - Aggiunto timeout 3s e fallback automatico se l'ad non carica
+- ✅ **Fix RichPartners Ads** - Risolto problema ads che si aprivano automaticamente al caricamento pagina
+- ✅ **Migliorato handling ads** - Ora usa fallback simulato se i provider falliscono
+
+### 10/03/2026 - Watch Ads & Earn + TON Connect
+- ✅ **Pagina Guadagna** - Nuova sezione per guardare ads e guadagnare
+- ✅ **Task System** - 5 task (Task 1: Monetag, Task 2: RichPartners, Task 3-5: Coming Soon)
+- ✅ **TON Connect** - Integrazione wallet TON per prelievi
+- ✅ **Sistema Prelievi** - Richieste prelievo gestite da admin
+- ✅ **Tab Prelievi Admin** - Nuovo tab per approvare/rifiutare prelievi
 
 ### Frontend (React + TailwindCSS + Framer Motion)
 - ✅ Header con avatar, nome tipster, toggle tema/lingua, pulsante Telegram
-- ✅ **Bottom Navigation Premium** - Stile fantasy sports/gaming con 2 pulsanti (HOME blu, PRONOSTICI verde), icone badge, effetto glow, animazioni - Completato 10/03/2026
-- ✅ Home Page con Hero section, bottone "Segui Canale Telegram", statistiche Win Rate/ROI/Pronostici
-- ✅ Sezione Bonus Bookmakers (NetBet, E-Play24, Planetwin365, Sportaza)
-- ✅ Sidebar tornei con animazione slide da destra (5 Slam precaricati)
-- ✅ Pagina Pronostici con lista tornei con immagini
+- ✅ **Bottom Navigation Premium** - 3 pulsanti (HOME, PRONOSTICI, GUADAGNA)
+- ✅ Home Page con Hero section, statistiche Win Rate/ROI/Pronostici
+- ✅ Sezione Bonus Bookmakers
+- ✅ Sidebar tornei con animazione
+- ✅ Pagina Pronostici con lista tornei
 - ✅ Pagina Torneo con dropdown turni e card partite + schedine multiple
-- ✅ Sistema Ads Unlock (**Monetag integrato** - Zone ID: 10705421, con fallback 5 sec countdown)
-- ✅ Pannello Admin completo (CRUD tornei, turni, partite, multiple, settings Telegram)
-- ✅ **MultipleCard component** - Card per schedine accumulator con design distintivo
-- ✅ **Grafico Storico Profitto** - Bar chart dinamico con react-apexcharts
-- ✅ **Gestione Status Partite** - Admin può marcare partite come "Vinta" o "Persa" con stake/odds
+- ✅ Sistema Ads Unlock (Monetag + fallback)
+- ✅ Pannello Admin completo (CRUD + Prelievi)
+- ✅ **MultipleCard component** - Card per schedine accumulator
+- ✅ **Grafico Storico Profitto** - Bar chart dinamico
+- ✅ **EarnPage** - Pagina guadagni con task e TON wallet
+- ✅ **Suono click globale** - Audio feedback su tutti i pulsanti
 
 ### Backend (FastAPI + MongoDB)
 - ✅ API Tornei (CRUD)
 - ✅ API Turni (CRUD con filtro per torneo)
 - ✅ API Partite (CRUD con filtro per turno)
-- ✅ API **Multiples** (CRUD con filtro per round_id, supporto per schedine accumulator)
+- ✅ API Multiples (CRUD con filtro per round_id)
 - ✅ API Settings (bot token, channel ID)
 - ✅ API Notifiche Telegram
+- ✅ **API Earnings** - Gestione saldo utenti e progressi task
+- ✅ **API Withdrawals** - Richieste prelievo TON
+- ✅ **API TON Rate** - Prezzo TON live da CryptoCompare
 - ✅ Admin Login (password: Ownato123!)
 
-### Tornei Precaricati
-1. Australian Open
-2. Roland Garros
-3. Wimbledon
-4. ATP Monte Carlo
-5. Indian Wells
-
-### Design
-- Colori: Blu #0f5fd7, gradiente blu → azzurro
-- Multiple Card: Gradiente ambra/arancione per distinguerle dalle singole partite
-- Font: Inter
-- Stile moderno app scommesse sportive
-- Animazioni Framer Motion
-
-## Key Features
-
-### Schedine Multiple (Accumulator Bets)
-- Creazione da pannello admin con selezione torneo e turno
-- Visualizzazione nella pagina torneo insieme alle singole partite
-- Protette dal sistema di sblocco ads (stesso comportamento delle singole partite)
-- Design distintivo con gradiente ambra/arancione
-- Mostra: nome, numero selezioni, quota totale, lista giocate
+### Integrazioni
+- **Monetag** - Zone ID: 10705421 (Task 1)
+- **RichPartners** - Pub ID: 1004723, App ID: 6478 (Task 2)
+- **TON Connect** - Wallet integration
+- **CryptoCompare** - Prezzo TON live
 
 ## Prioritized Backlog
 
@@ -69,27 +71,22 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 - [x] CRUD APIs
 - [x] Admin panel
 - [x] Ads unlock system
-- [x] 5 Slam precaricati
 - [x] Statistiche Win Rate/ROI
-- [x] **Schedine Multiple (Accumulator Bets)** - Completato 08/03/2026
+- [x] Schedine Multiple
+- [x] Watch Ads & Earn system
+- [x] TON Connect integration
+- [x] Prezzo TON live
+- [x] Fix ads providers
 
-### P1 (User to configure)
-- [ ] Configurare bot Telegram con token reale
-- [ ] Integrare AdSgram o altra piattaforma ads reale
-- [ ] Aggiungere pronostici reali tramite admin
+### P1 (In Verifica)
+- [ ] Verificare fix scroll modal "multiple bet"
+- [ ] Test ads in ambiente Telegram reale
 
 ### P2 (Future Enhancements)
-- [ ] Statistiche dinamiche dal database
-- [ ] Storico pronostici
+- [ ] Refactoring AdminPage.jsx (split in componenti)
+- [ ] Refactoring EarnPage.js (split in componenti)
 - [ ] Push notifications native
 - [ ] Multi-sport support
-- [ ] Refactoring AdminPage.jsx (split in componenti separati)
-
-## Next Tasks
-1. Inserire token bot Telegram nelle impostazioni admin
-2. Aggiungere turni e partite per i tornei tramite pannello admin
-3. Integrare piattaforma ads reale (AdSgram)
-4. Collegare canale Telegram per notifiche automatiche
 
 ## Credentials
 - **Admin URL**: /admin

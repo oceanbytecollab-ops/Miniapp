@@ -229,8 +229,8 @@ class WithdrawalRequestCreate(BaseModel):
     wallet_address: str
     amount_usd: float
 
-# TON conversion rate (virtual - you can adjust this)
-TON_USD_RATE = 5.50  # 1 TON = $5.50 USD
+# TON conversion rate - fetched live from CoinGecko
+TON_USD_RATE_FALLBACK = 5.50  # Fallback rate if API fails
 
 # ==================== ADMIN PASSWORD ====================
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'change_me_in_production')
@@ -939,8 +939,24 @@ async def create_withdrawal_request(request: WithdrawalRequestCreate):
     if request.amount_usd > current_balance:
         raise HTTPException(status_code=400, detail="Insufficient balance")
     
+    # Get live TON rate
+    ton_rate = TON_USD_RATE_FALLBACK
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                "https://min-api.cryptocompare.com/data/price",
+                params={"fsym": "TON", "tsyms": "USD"}
+            )
+            if response.status_code == 200:
+                data = response.json()
+                rate = data.get("USD")
+                if rate and rate > 0:
+                    ton_rate = rate
+    except Exception as e:
+        logger.error(f"Error fetching TON rate for withdrawal: {e}")
+    
     # Convert USD to TON
-    amount_ton = round(request.amount_usd / TON_USD_RATE, 6)
+    amount_ton = round(request.amount_usd / ton_rate, 6)
     
     # Create withdrawal request
     withdrawal = WithdrawalRequest(
@@ -968,6 +984,7 @@ async def create_withdrawal_request(request: WithdrawalRequestCreate):
         "withdrawal_id": withdrawal.id,
         "amount_usd": request.amount_usd,
         "amount_ton": amount_ton,
+        "ton_rate": ton_rate,
         "new_balance": new_balance,
         "message": f"Richiesta di prelievo di {amount_ton:.6f} TON inviata!"
     }
@@ -1020,8 +1037,23 @@ async def update_withdrawal_status(withdrawal_id: str, status: str):
 
 @api_router.get("/ton/rate")
 async def get_ton_rate():
-    """Get current TON/USD conversion rate"""
-    return {"rate": TON_USD_RATE, "currency": "USD"}
+    """Get current TON/USD conversion rate from CryptoCompare"""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            # Use CryptoCompare API (more reliable)
+            response = await client.get(
+                "https://min-api.cryptocompare.com/data/price",
+                params={"fsym": "TON", "tsyms": "USD"}
+            )
+            if response.status_code == 200:
+                data = response.json()
+                rate = data.get("USD")
+                if rate and rate > 0:
+                    return {"rate": rate, "currency": "USD", "source": "cryptocompare"}
+    except Exception as e:
+        logger.error(f"Error fetching TON rate: {e}")
+    
+    return {"rate": TON_USD_RATE_FALLBACK, "currency": "USD", "source": "fallback"}
 
 # Include the router in the main app
 app.include_router(api_router)
