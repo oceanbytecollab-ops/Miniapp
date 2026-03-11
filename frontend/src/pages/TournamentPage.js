@@ -13,39 +13,56 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 // Premium Multiple Details Modal
 function MultipleDetailsModal({ multiple, isOpen, onClose }) {
-  // Prevent body scroll when modal is open
+  const scrollableRef = React.useRef(null);
+  
+  // Aggressive scroll lock for mobile
   useEffect(() => {
-    if (isOpen) {
-      // Save current scroll position
-      const scrollY = window.scrollY;
-      document.body.style.position = 'fixed';
-      document.body.style.top = `-${scrollY}px`;
-      document.body.style.left = '0';
-      document.body.style.right = '0';
-      document.body.style.overflow = 'hidden';
-    }
+    if (!isOpen) return;
+    
+    // Save scroll position
+    const scrollY = window.scrollY;
+    
+    // Lock body
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
+    document.body.style.overflow = 'hidden';
+    
+    // Prevent all touch moves except on scrollable area
+    const preventScroll = (e) => {
+      const scrollable = scrollableRef.current;
+      if (scrollable && scrollable.contains(e.target)) {
+        // Allow scroll inside the bets list
+        return;
+      }
+      e.preventDefault();
+    };
+    
+    // Add listener with passive: false to allow preventDefault
+    document.addEventListener('touchmove', preventScroll, { passive: false });
+    document.addEventListener('wheel', preventScroll, { passive: false });
+    
     return () => {
-      // Restore scroll position
-      const scrollY = document.body.style.top;
+      // Remove listeners
+      document.removeEventListener('touchmove', preventScroll);
+      document.removeEventListener('wheel', preventScroll);
+      
+      // Restore body
       document.body.style.position = '';
       document.body.style.top = '';
       document.body.style.left = '';
       document.body.style.right = '';
+      document.body.style.width = '';
       document.body.style.overflow = '';
-      window.scrollTo(0, parseInt(scrollY || '0') * -1);
+      
+      // Restore scroll position
+      window.scrollTo(0, scrollY);
     };
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  // Prevent touch move on overlay
-  const handleTouchMove = (e) => {
-    const target = e.target;
-    const scrollableContent = target.closest('[data-scrollable]');
-    if (!scrollableContent) {
-      e.preventDefault();
-    }
-  };
 
   return (
     <AnimatePresence>
@@ -53,10 +70,8 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
-        onTouchMove={handleTouchMove}
-        style={{ touchAction: 'none' }}
       >
         <motion.div
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -109,12 +124,11 @@ function MultipleDetailsModal({ multiple, isOpen, onClose }) {
 
           {/* Bets List */}
           <div 
+            ref={scrollableRef}
             className="px-4 py-4 space-y-2 overflow-y-auto flex-1"
-            data-scrollable="true"
             style={{ 
               overscrollBehavior: 'contain',
-              WebkitOverflowScrolling: 'touch',
-              touchAction: 'pan-y'
+              WebkitOverflowScrolling: 'touch'
             }}
           >
             {multiple.bets?.map((bet, index) => (
