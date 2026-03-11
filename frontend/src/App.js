@@ -9,6 +9,7 @@ import { HomePage } from "./pages/HomePage";
 import { PronosticsPage } from "./pages/PronosticsPage";
 import { TournamentPage } from "./pages/TournamentPage";
 import { AdminPage } from "./pages/AdminPage";
+import { EarnPage } from "./pages/EarnPage";
 import { Toaster } from "./components/ui/sonner";
 import { useGlobalClickSound } from "./hooks/useClickSound";
 
@@ -25,6 +26,7 @@ function AppContent() {
           <Route path="/" element={<HomePage />} />
           <Route path="/pronostics" element={<PronosticsPage />} />
           <Route path="/tournament/:tournamentId" element={<TournamentPage />} />
+          <Route path="/earn" element={<EarnPage />} />
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
       </main>

@@ -172,6 +172,46 @@ class MultipleCreate(BaseModel):
     total_odds: Optional[str] = None
     stake: Optional[float] = None
 
+# ==================== EARNINGS MODELS ====================
+
+AD_REWARD = 0.003  # Reward per ad watched
+AD_COOLDOWN_SECONDS = 5  # Minimum seconds between ads
+
+TASK_REQUIREMENTS = {
+    1: 30,
+    2: 50,
+    3: 30,
+    4: 50,
+    5: 30
+}
+
+class UserEarnings(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    user_id: str
+    balance: float = 0.0
+    total_ads_watched: int = 0
+    task1_progress: int = 0
+    task2_progress: int = 0
+    task3_progress: int = 0
+    task4_progress: int = 0
+    task5_progress: int = 0
+    last_ad_watched: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class WatchAdRequest(BaseModel):
+    user_id: str
+    ad_completed: bool = True
+
+class WatchAdResponse(BaseModel):
+    success: bool
+    new_balance: float
+    reward: float
+    current_task: int
+    task_progress: int
+    task_total: int
+    total_ads_watched: int
+    message: str
+
 # ==================== ADMIN PASSWORD ====================
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'change_me_in_production')
 
@@ -716,6 +756,149 @@ async def adsgram_reward_callback_get(user_id: Optional[str] = None, reward: Opt
         logger.error(f"Error saving reward: {e}")
     
     return {"success": True, "message": "Reward processed"}
+
+# ==================== EARNINGS API ====================
+
+@api_router.get("/earnings/{user_id}")
+async def get_user_earnings(user_id: str):
+    """Get user earnings and progress"""
+    earnings = await db.earnings.find_one({"user_id": user_id}, {"_id": 0})
+    
+    if not earnings:
+        # Create new user earnings record
+        earnings = UserEarnings(user_id=user_id).model_dump()
+        earnings['created_at'] = earnings['created_at'].isoformat()
+        if earnings.get('last_ad_watched'):
+            earnings['last_ad_watched'] = earnings['last_ad_watched'].isoformat()
+        await db.earnings.insert_one(earnings)
+    
+    # Calculate current active task
+    current_task = 1
+    task_progress = earnings.get('task1_progress', 0)
+    task_total = TASK_REQUIREMENTS[1]
+    
+    if earnings.get('task1_progress', 0) >= TASK_REQUIREMENTS[1]:
+        current_task = 2
+        task_progress = earnings.get('task2_progress', 0)
+        task_total = TASK_REQUIREMENTS[2]
+    if earnings.get('task2_progress', 0) >= TASK_REQUIREMENTS[2]:
+        current_task = 3
+        task_progress = earnings.get('task3_progress', 0)
+        task_total = TASK_REQUIREMENTS[3]
+    if earnings.get('task3_progress', 0) >= TASK_REQUIREMENTS[3]:
+        current_task = 4
+        task_progress = earnings.get('task4_progress', 0)
+        task_total = TASK_REQUIREMENTS[4]
+    if earnings.get('task4_progress', 0) >= TASK_REQUIREMENTS[4]:
+        current_task = 5
+        task_progress = earnings.get('task5_progress', 0)
+        task_total = TASK_REQUIREMENTS[5]
+    if earnings.get('task5_progress', 0) >= TASK_REQUIREMENTS[5]:
+        current_task = 6  # All tasks completed
+        task_progress = 0
+        task_total = 0
+    
+    return {
+        **earnings,
+        "current_task": current_task,
+        "task_progress": task_progress,
+        "task_total": task_total,
+        "ad_reward": AD_REWARD
+    }
+
+@api_router.post("/earnings/watch-ad", response_model=WatchAdResponse)
+async def watch_ad(request: WatchAdRequest):
+    """Record ad watched and update balance"""
+    if not request.ad_completed:
+        raise HTTPException(status_code=400, detail="Ad must be completed to receive reward")
+    
+    # Get or create user earnings
+    earnings = await db.earnings.find_one({"user_id": request.user_id}, {"_id": 0})
+    
+    if not earnings:
+        earnings = UserEarnings(user_id=request.user_id).model_dump()
+        earnings['created_at'] = earnings['created_at'].isoformat()
+        earnings['last_ad_watched'] = None
+        await db.earnings.insert_one(earnings)
+    
+    # Check cooldown
+    last_ad = earnings.get('last_ad_watched')
+    if last_ad:
+        if isinstance(last_ad, str):
+            last_ad = datetime.fromisoformat(last_ad.replace('Z', '+00:00'))
+        time_diff = (datetime.now(timezone.utc) - last_ad).total_seconds()
+        if time_diff < AD_COOLDOWN_SECONDS:
+            raise HTTPException(
+                status_code=429, 
+                detail=f"Please wait {int(AD_COOLDOWN_SECONDS - time_diff)} seconds before watching another ad"
+            )
+    
+    # Calculate current task
+    current_task = 1
+    if earnings.get('task1_progress', 0) >= TASK_REQUIREMENTS[1]:
+        current_task = 2
+    if earnings.get('task2_progress', 0) >= TASK_REQUIREMENTS[2]:
+        current_task = 3
+    if earnings.get('task3_progress', 0) >= TASK_REQUIREMENTS[3]:
+        current_task = 4
+    if earnings.get('task4_progress', 0) >= TASK_REQUIREMENTS[4]:
+        current_task = 5
+    if earnings.get('task5_progress', 0) >= TASK_REQUIREMENTS[5]:
+        current_task = 6  # All completed
+    
+    # If all tasks completed, still allow watching but no task progress
+    task_field = f"task{current_task}_progress" if current_task <= 5 else None
+    
+    # Update earnings
+    new_balance = round(earnings.get('balance', 0) + AD_REWARD, 3)
+    new_total_ads = earnings.get('total_ads_watched', 0) + 1
+    
+    update_data = {
+        "balance": new_balance,
+        "total_ads_watched": new_total_ads,
+        "last_ad_watched": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if task_field:
+        current_progress = earnings.get(task_field, 0)
+        new_progress = current_progress + 1
+        update_data[task_field] = new_progress
+    else:
+        new_progress = 0
+    
+    await db.earnings.update_one(
+        {"user_id": request.user_id},
+        {"$set": update_data}
+    )
+    
+    # Calculate task info for response
+    task_total = TASK_REQUIREMENTS.get(current_task, 0)
+    task_progress = new_progress if current_task <= 5 else 0
+    
+    # Check if task was just completed
+    message = f"+${AD_REWARD:.3f} guadagnato!"
+    if current_task <= 5 and task_progress >= task_total:
+        message = f"🎉 Task {current_task} completata! +${AD_REWARD:.3f}"
+    
+    return WatchAdResponse(
+        success=True,
+        new_balance=new_balance,
+        reward=AD_REWARD,
+        current_task=current_task,
+        task_progress=task_progress,
+        task_total=task_total,
+        total_ads_watched=new_total_ads,
+        message=message
+    )
+
+@api_router.get("/earnings/leaderboard")
+async def get_leaderboard():
+    """Get top earners"""
+    top_users = await db.earnings.find(
+        {},
+        {"_id": 0, "user_id": 1, "balance": 1, "total_ads_watched": 1}
+    ).sort("balance", -1).limit(10).to_list(10)
+    return top_users
 
 # Include the router in the main app
 app.include_router(api_router)

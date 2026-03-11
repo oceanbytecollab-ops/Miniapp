@@ -12,6 +12,7 @@ export function BottomNav() {
 
   const isHomeActive = location.pathname === '/';
   const isPronosticsActive = location.pathname === '/pronostics' || location.pathname.startsWith('/tournament');
+  const isEarnActive = location.pathname === '/earn';
 
   const navItems = [
     {
@@ -33,6 +34,16 @@ export function BottomNav() {
       rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.1) 0%, transparent 70%)',
       isActive: isPronosticsActive,
       glowColor: 'rgba(34, 197, 94, 0.6)'
+    },
+    {
+      id: 'earn',
+      path: '/earn',
+      label: 'GUADAGNA',
+      icon: 'https://static.prod-images.emergentagent.com/jobs/c7081c75-67ad-442e-a822-285eeab77103/images/37848f88c23612fa4545860c25c18204bfd20ffeb53ece014bec988b1c59c3a8.png',
+      bgGradient: 'linear-gradient(180deg, #9333ea 0%, #7c3aed 50%, #5b21b6 100%)',
+      rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)',
+      isActive: isEarnActive,
+      glowColor: 'rgba(147, 51, 234, 0.6)'
     }
   ];
 

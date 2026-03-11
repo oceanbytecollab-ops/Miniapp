@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import { useTelegram } from '../contexts/TelegramContext';
 import { Button } from '../components/ui/button';
 import { TournamentsSidebar } from '../components/TournamentsSidebar';
-import { Send, Gift } from 'lucide-react';
+import { Send, Gift, DollarSign } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
@@ -51,7 +52,9 @@ const bookmakers = [
 
 export function HomePage() {
   const { t } = useApp();
+  const { user } = useTelegram();
   const [tournaments, setTournaments] = useState([]);
+  const [userBalance, setUserBalance] = useState(0);
   const [bettingStats, setBettingStats] = useState({
     total_bets: 0,
     won_bets: 0,
@@ -63,10 +66,22 @@ export function HomePage() {
     chart_data: []
   });
 
+  const userId = user?.id?.toString() || 'anonymous';
+
   useEffect(() => {
     fetchAndEnsureTournaments();
     fetchBettingStats();
+    fetchUserBalance();
   }, []);
+
+  const fetchUserBalance = async () => {
+    try {
+      const response = await axios.get(`${API}/earnings/${userId}`);
+      setUserBalance(response.data.balance || 0);
+    } catch (error) {
+      console.error('Error fetching user balance:', error);
+    }
+  };
 
   const fetchBettingStats = async () => {
     try {
@@ -168,6 +183,33 @@ export function HomePage() {
             <Send className="h-5 w-5" />
             <span>SEGUI IL CANALE TELEGRAM</span>
           </button>
+        </motion.div>
+
+        {/* User Balance Widget */}
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.35 }}
+          className="rounded-xl p-3 cursor-pointer"
+          onClick={() => window.location.href = '/earn'}
+          style={{
+            background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.2) 0%, rgba(124, 58, 237, 0.1) 100%)',
+            border: '1px solid rgba(147, 51, 234, 0.3)'
+          }}
+          data-clickable
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
+                <DollarSign className="h-4 w-4 text-purple-400" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Il Tuo Saldo</p>
+                <p className="text-lg font-bold text-purple-400">${userBalance.toFixed(3)}</p>
+              </div>
+            </div>
+            <span className="text-xs text-purple-400 font-medium">Guadagna →</span>
+          </div>
         </motion.div>
       </section>
 
