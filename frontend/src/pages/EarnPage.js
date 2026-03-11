@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp } from 'lucide-react';
+import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useTelegram } from '../contexts/TelegramContext';
 import { toast } from 'sonner';
@@ -14,6 +14,15 @@ const TASK_REQUIREMENTS = {
   3: 30,
   4: 50,
   5: 30
+};
+
+// Task configuration
+const TASK_CONFIG = {
+  1: { provider: 'monetag', available: true },
+  2: { provider: 'richpartners', available: true },
+  3: { provider: 'coming_soon', available: false },
+  4: { provider: 'coming_soon', available: false },
+  5: { provider: 'coming_soon', available: false }
 };
 
 export function EarnPage() {
@@ -49,63 +58,46 @@ export function EarnPage() {
     }
   }, [cooldown]);
 
-  // Watch ad and earn
-  const handleWatchAd = async (taskNumber) => {
-    if (watchingAd || cooldown > 0) return;
-    
-    setWatchingAd(true);
-    
-    try {
-      // Try to show Monetag ad
+  // Show Monetag ad
+  const showMonetagAd = () => {
+    return new Promise((resolve, reject) => {
       if (window.show_preroll) {
-        await new Promise((resolve, reject) => {
-          const timeout = setTimeout(() => {
-            resolve(); // Fallback after 30 seconds
-          }, 30000);
-          
-          try {
-            window.show_preroll(() => {
-              clearTimeout(timeout);
+        try {
+          window.show_preroll(() => {
+            resolve();
+          });
+        } catch (e) {
+          reject(e);
+        }
+      } else {
+        reject(new Error('Monetag not available'));
+      }
+    });
+  };
+
+  // Show RichPartners ad
+  const showRichPartnersAd = () => {
+    return new Promise((resolve, reject) => {
+      if (window.TelegramAdsController && window.TelegramAdsController.showAd) {
+        try {
+          window.TelegramAdsController.showAd({
+            onAdCompleted: () => {
               resolve();
-            });
-          } catch (e) {
-            clearTimeout(timeout);
-            // Fallback: simulate ad viewing with countdown
-            simulateAd().then(resolve);
-          }
-        });
+            },
+            onAdError: (error) => {
+              reject(error);
+            },
+            onAdClosed: () => {
+              resolve(); // Consider closed as completed
+            }
+          });
+        } catch (e) {
+          reject(e);
+        }
       } else {
-        // Fallback: simulate ad viewing
-        await simulateAd();
+        reject(new Error('RichPartners not available'));
       }
-      
-      // Record ad watched
-      const response = await axios.post(`${API}/earnings/watch-ad`, {
-        user_id: userId,
-        ad_completed: true
-      });
-      
-      if (response.data.success) {
-        setEarnings(prev => ({
-          ...prev,
-          balance: response.data.new_balance,
-          total_ads_watched: response.data.total_ads_watched,
-          [`task${taskNumber}_progress`]: response.data.task_progress,
-          current_task: response.data.current_task
-        }));
-        
-        toast.success(response.data.message);
-        setCooldown(5); // 5 second cooldown
-      }
-    } catch (error) {
-      if (error.response?.status === 429) {
-        toast.error('Aspetta qualche secondo prima di guardare un altro annuncio');
-      } else {
-        toast.error('Errore durante la visione dell\'annuncio');
-      }
-    } finally {
-      setWatchingAd(false);
-    }
+    });
   };
 
   // Simulate ad for fallback
@@ -127,21 +119,70 @@ export function EarnPage() {
     });
   };
 
-  // Calculate task status
+  // Watch ad and earn
+  const handleWatchAd = async (taskNumber) => {
+    if (watchingAd || cooldown > 0) return;
+    
+    const taskConfig = TASK_CONFIG[taskNumber];
+    if (!taskConfig.available) {
+      toast.info('Questa task sarà disponibile presto!');
+      return;
+    }
+    
+    setWatchingAd(true);
+    
+    try {
+      // Show ad based on provider
+      try {
+        if (taskConfig.provider === 'monetag') {
+          await showMonetagAd();
+        } else if (taskConfig.provider === 'richpartners') {
+          await showRichPartnersAd();
+        }
+      } catch (adError) {
+        console.log('Ad provider failed, using fallback:', adError);
+        await simulateAd();
+      }
+      
+      // Record ad watched
+      const response = await axios.post(`${API}/earnings/watch-ad`, {
+        user_id: userId,
+        ad_completed: true
+      });
+      
+      if (response.data.success) {
+        setEarnings(prev => ({
+          ...prev,
+          balance: response.data.new_balance,
+          total_ads_watched: response.data.total_ads_watched,
+          [`task${taskNumber}_progress`]: (prev?.[`task${taskNumber}_progress`] || 0) + 1
+        }));
+        
+        toast.success(response.data.message);
+        setCooldown(5); // 5 second cooldown
+      }
+    } catch (error) {
+      if (error.response?.status === 429) {
+        toast.error('Aspetta qualche secondo prima di guardare un altro annuncio');
+      } else {
+        toast.error('Errore durante la visione dell\'annuncio');
+      }
+    } finally {
+      setWatchingAd(false);
+    }
+  };
+
+  // Calculate task status - No more sequential unlock
   const getTaskStatus = (taskNumber) => {
-    if (!earnings) return 'locked';
+    if (!earnings) return 'active';
+    
+    const taskConfig = TASK_CONFIG[taskNumber];
+    if (!taskConfig.available) return 'coming_soon';
     
     const progress = earnings[`task${taskNumber}_progress`] || 0;
     const required = TASK_REQUIREMENTS[taskNumber];
     
     if (progress >= required) return 'completed';
-    
-    // Check if previous tasks are completed
-    for (let i = 1; i < taskNumber; i++) {
-      const prevProgress = earnings[`task${i}_progress`] || 0;
-      const prevRequired = TASK_REQUIREMENTS[i];
-      if (prevProgress < prevRequired) return 'locked';
-    }
     
     return 'active';
   };
@@ -203,6 +244,7 @@ export function EarnPage() {
           const progress = earnings?.[`task${taskNum}_progress`] || 0;
           const required = TASK_REQUIREMENTS[taskNum];
           const percentage = Math.min((progress / required) * 100, 100);
+          const taskConfig = TASK_CONFIG[taskNum];
 
           return (
             <motion.div
@@ -211,19 +253,19 @@ export function EarnPage() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: taskNum * 0.1 }}
               className={`rounded-xl overflow-hidden ${
-                status === 'locked' ? 'opacity-60' : ''
+                status === 'coming_soon' ? 'opacity-60' : ''
               }`}
               style={{
                 background: status === 'completed' 
                   ? 'linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(16, 185, 129, 0.1) 100%)'
-                  : status === 'active'
-                    ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(139, 92, 246, 0.1) 100%)'
-                    : 'rgba(255, 255, 255, 0.05)',
+                  : status === 'coming_soon'
+                    ? 'rgba(255, 255, 255, 0.05)'
+                    : 'linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(139, 92, 246, 0.1) 100%)',
                 border: status === 'completed' 
                   ? '1px solid rgba(34, 197, 94, 0.3)'
-                  : status === 'active'
-                    ? '1px solid rgba(99, 102, 241, 0.3)'
-                    : '1px solid rgba(255, 255, 255, 0.1)'
+                  : status === 'coming_soon'
+                    ? '1px solid rgba(255, 255, 255, 0.1)'
+                    : '1px solid rgba(99, 102, 241, 0.3)'
               }}
             >
               <div className="p-4">
@@ -233,15 +275,15 @@ export function EarnPage() {
                       className={`w-10 h-10 rounded-full flex items-center justify-center ${
                         status === 'completed' 
                           ? 'bg-green-500' 
-                          : status === 'active'
-                            ? 'bg-indigo-500'
-                            : 'bg-gray-600'
+                          : status === 'coming_soon'
+                            ? 'bg-gray-600'
+                            : 'bg-indigo-500'
                       }`}
                     >
                       {status === 'completed' ? (
                         <CheckCircle className="h-5 w-5 text-white" />
-                      ) : status === 'locked' ? (
-                        <Lock className="h-5 w-5 text-white" />
+                      ) : status === 'coming_soon' ? (
+                        <Clock className="h-5 w-5 text-white" />
                       ) : (
                         <Play className="h-5 w-5 text-white" />
                       )}
@@ -251,8 +293,8 @@ export function EarnPage() {
                       <p className="text-xs text-muted-foreground">
                         {status === 'completed' 
                           ? '✅ Completata!' 
-                          : status === 'locked'
-                            ? '🔒 Completa la task precedente'
+                          : status === 'coming_soon'
+                            ? '🕐 Coming Soon'
                             : `Guarda ${required} annunci`
                         }
                       </p>
@@ -266,24 +308,26 @@ export function EarnPage() {
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mb-3">
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-muted-foreground">Progresso</span>
-                    <span className="font-medium">{progress} / {required} ads</span>
+                {status !== 'coming_soon' && (
+                  <div className="mb-3">
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-muted-foreground">Progresso</span>
+                      <span className="font-medium">{progress} / {required} ads</span>
+                    </div>
+                    <div className="h-2 bg-black/30 rounded-full overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${percentage}%` }}
+                        transition={{ duration: 0.5, delay: taskNum * 0.1 }}
+                        className={`h-full rounded-full ${
+                          status === 'completed' 
+                            ? 'bg-gradient-to-r from-green-500 to-emerald-400' 
+                            : 'bg-gradient-to-r from-indigo-500 to-purple-500'
+                        }`}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 bg-black/30 rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${percentage}%` }}
-                      transition={{ duration: 0.5, delay: taskNum * 0.1 }}
-                      className={`h-full rounded-full ${
-                        status === 'completed' 
-                          ? 'bg-gradient-to-r from-green-500 to-emerald-400' 
-                          : 'bg-gradient-to-r from-indigo-500 to-purple-500'
-                      }`}
-                    />
-                  </div>
-                </div>
+                )}
 
                 {/* Watch Ad Button */}
                 {status === 'active' && (
@@ -315,9 +359,10 @@ export function EarnPage() {
                   </div>
                 )}
 
-                {status === 'locked' && (
-                  <div className="text-center py-2 text-gray-500 font-medium text-sm">
-                    🔒 Sblocca completando Task {taskNum - 1}
+                {status === 'coming_soon' && (
+                  <div className="text-center py-3 text-gray-400 font-medium text-sm flex items-center justify-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    Coming Soon - Disponibile presto!
                   </div>
                 )}
               </div>
