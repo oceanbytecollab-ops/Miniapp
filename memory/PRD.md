@@ -18,13 +18,15 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 
 ## What's Been Implemented
 
-### 11/03/2026 - Fix Ads & TON Live Price
+### 11/03/2026 - Fix Ads & TON Live Price & Reset Automatico
 - ✅ **Prezzo TON Live** - Integrazione CryptoCompare API per prezzo real-time (era hardcoded a $5.50)
 - ✅ **Fix Monetag Ads (Task 1)** - Aggiunto timeout 3s e fallback automatico se l'ad non carica
-- ✅ **Fix RichPartners Ads (Task 2)** - Corretto metodo di chiamata (`process` con `INTERSTITIAL_MIXED_TRIGGER`)
+- ✅ **Fix RichPartners Ads (Task 2)** - Implementato metodo corretto con `process()`
   - ⚠️ **NOTA**: RichPartners funziona SOLO dentro Telegram (richiede Telegram ID)
   - Fuori da Telegram, usa automaticamente il fallback simulato
-- ✅ **Migliorato handling ads** - Timeout + fallback per garantire funzionamento
+- ✅ **Reset Automatico Task 24h** - Ogni 24 ore le task si azzerano permettendo di riguadagnare
+  - Timer visibile nella pagina Guadagna
+  - Il balance totale NON viene resettato, solo i progressi delle task
 
 ### 10/03/2026 - Watch Ads & Earn + TON Connect
 - ✅ **Pagina Guadagna** - Nuova sezione per guardare ads e guadagnare

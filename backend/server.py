@@ -176,6 +176,7 @@ class MultipleCreate(BaseModel):
 
 AD_REWARD = 0.003  # Reward per ad watched
 AD_COOLDOWN_SECONDS = 5  # Minimum seconds between ads
+TASK_RESET_HOURS = 24  # Reset tasks every 24 hours
 
 TASK_REQUIREMENTS = {
     1: 30,
@@ -196,6 +197,7 @@ class UserEarnings(BaseModel):
     task4_progress: int = 0
     task5_progress: int = 0
     last_ad_watched: Optional[datetime] = None
+    last_task_reset: Optional[datetime] = None  # When tasks were last reset
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class WatchAdRequest(BaseModel):
@@ -779,6 +781,48 @@ async def adsgram_reward_callback_get(user_id: Optional[str] = None, reward: Opt
 
 # ==================== EARNINGS API ====================
 
+async def check_and_reset_tasks(earnings: dict, user_id: str) -> dict:
+    """Check if 24 hours have passed and reset tasks if needed"""
+    now = datetime.now(timezone.utc)
+    last_reset = earnings.get('last_task_reset')
+    
+    if last_reset:
+        if isinstance(last_reset, str):
+            last_reset = datetime.fromisoformat(last_reset.replace('Z', '+00:00'))
+        
+        hours_since_reset = (now - last_reset).total_seconds() / 3600
+        
+        if hours_since_reset >= TASK_RESET_HOURS:
+            # Reset all task progress (but keep balance and total_ads_watched)
+            await db.earnings.update_one(
+                {"user_id": user_id},
+                {"$set": {
+                    "task1_progress": 0,
+                    "task2_progress": 0,
+                    "task3_progress": 0,
+                    "task4_progress": 0,
+                    "task5_progress": 0,
+                    "last_task_reset": now.isoformat()
+                }}
+            )
+            # Update local copy
+            earnings['task1_progress'] = 0
+            earnings['task2_progress'] = 0
+            earnings['task3_progress'] = 0
+            earnings['task4_progress'] = 0
+            earnings['task5_progress'] = 0
+            earnings['last_task_reset'] = now.isoformat()
+            logger.info(f"Tasks reset for user {user_id} after {hours_since_reset:.1f} hours")
+    else:
+        # First time - set the reset timestamp
+        await db.earnings.update_one(
+            {"user_id": user_id},
+            {"$set": {"last_task_reset": now.isoformat()}}
+        )
+        earnings['last_task_reset'] = now.isoformat()
+    
+    return earnings
+
 @api_router.get("/earnings/{user_id}")
 async def get_user_earnings(user_id: str):
     """Get user earnings and progress"""
@@ -786,11 +830,25 @@ async def get_user_earnings(user_id: str):
     
     if not earnings:
         # Create new user earnings record
-        earnings = UserEarnings(user_id=user_id).model_dump()
+        now = datetime.now(timezone.utc)
+        earnings = UserEarnings(user_id=user_id, last_task_reset=now).model_dump()
         earnings['created_at'] = earnings['created_at'].isoformat()
+        earnings['last_task_reset'] = now.isoformat()
         if earnings.get('last_ad_watched'):
             earnings['last_ad_watched'] = earnings['last_ad_watched'].isoformat()
         await db.earnings.insert_one(earnings)
+    else:
+        # Check if tasks need to be reset (24h passed)
+        earnings = await check_and_reset_tasks(earnings, user_id)
+    
+    # Calculate time until next reset
+    last_reset = earnings.get('last_task_reset')
+    next_reset_hours = TASK_RESET_HOURS
+    if last_reset:
+        if isinstance(last_reset, str):
+            last_reset = datetime.fromisoformat(last_reset.replace('Z', '+00:00'))
+        hours_since_reset = (datetime.now(timezone.utc) - last_reset).total_seconds() / 3600
+        next_reset_hours = max(0, TASK_RESET_HOURS - hours_since_reset)
     
     # Calculate current active task
     current_task = 1
@@ -823,7 +881,9 @@ async def get_user_earnings(user_id: str):
         "current_task": current_task,
         "task_progress": task_progress,
         "task_total": task_total,
-        "ad_reward": AD_REWARD
+        "ad_reward": AD_REWARD,
+        "next_reset_hours": round(next_reset_hours, 1),
+        "reset_hours": TASK_RESET_HOURS
     }
 
 @api_router.post("/earnings/watch-ad", response_model=WatchAdResponse)

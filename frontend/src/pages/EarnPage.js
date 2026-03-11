@@ -41,6 +41,7 @@ export function EarnPage() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawals, setWithdrawals] = useState([]);
   const [tonRate, setTonRate] = useState(5.50); // Default fallback
+  const [nextResetHours, setNextResetHours] = useState(24);
 
   const userId = user?.id?.toString() || 'anonymous';
   const telegramUsername = user?.username || '';
@@ -62,6 +63,10 @@ export function EarnPage() {
     try {
       const response = await axios.get(`${API}/earnings/${userId}`);
       setEarnings(response.data);
+      // Update next reset timer
+      if (response.data.next_reset_hours !== undefined) {
+        setNextResetHours(response.data.next_reset_hours);
+      }
     } catch (error) {
       console.error('Error fetching earnings:', error);
     } finally {
@@ -208,39 +213,55 @@ export function EarnPage() {
       
       try {
         if (typeof window.TelegramAdsController === 'function') {
-          // Create new controller instance
+          // Create controller instance
           const controller = new window.TelegramAdsController();
           
-          // Initialize with our publisher config
-          await controller.initialize({
-            pubId: "1004723",
-            appId: "6478"
-          });
+          console.log('RichPartners controller created');
           
-          console.log('RichPartners controller initialized');
-          
-          // Process the ad with TRIGGER type (requires user interaction)
-          if (typeof controller.process === 'function') {
-            await controller.process({
-              displayType: window.TelegramAdsController.AD_DISPLAY_TYPES.INTERSTITIAL_MIXED_TRIGGER
+          // First try to initialize (this will fail outside Telegram)
+          try {
+            await controller.initialize({
+              pubId: "1004723",
+              appId: "6478"
             });
-            console.log('RichPartners ad shown successfully');
+            console.log('RichPartners initialized successfully');
+          } catch (initError) {
+            console.log('Initialize failed (expected outside Telegram):', initError.message);
+            // Continue anyway - process might still work
+          }
+          
+          // Try to call process with TRIGGER type
+          try {
+            const displayType = window.TelegramAdsController.AD_DISPLAY_TYPES?.INTERSTITIAL_MIXED_TRIGGER 
+                             || 'INTERSTITIAL_MIXED_TRIGGER';
+            
+            await controller.process({
+              displayType: displayType
+            });
+            console.log('RichPartners ad shown via process()');
             resolve();
             return;
-          } else {
-            reject(new Error('No process method available'));
+          } catch (processError) {
+            console.log('Process with displayType failed:', processError.message);
           }
+          
+          // Try process without params
+          try {
+            await controller.process();
+            console.log('RichPartners ad shown via process() without params');
+            resolve();
+            return;
+          } catch (processError2) {
+            console.log('Process without params failed:', processError2.message);
+          }
+          
+          reject(new Error('All RichPartners methods failed'));
         } else {
           reject(new Error('TelegramAdsController not available'));
         }
       } catch (e) {
         console.error('RichPartners error:', e.message);
-        // If it's the "Telegram ID not found" error, it means we're not in Telegram
-        if (e.message && e.message.includes('Telegram ID')) {
-          reject(new Error('RichPartners requires Telegram environment'));
-        } else {
-          reject(e);
-        }
+        reject(e);
       }
     });
   };
@@ -298,8 +319,11 @@ export function EarnPage() {
       
       try {
         await Promise.race([adPromise, timeoutPromise]);
+        toast.success('Annuncio completato!');
       } catch (adError) {
-        console.log('Ad provider failed or timed out, using fallback:', adError);
+        console.log('Ad provider failed or timed out, using fallback:', adError.message);
+        // Show a brief notification about fallback
+        toast.info('Caricamento annuncio alternativo...');
         await simulateAd();
       }
       
@@ -487,6 +511,20 @@ export function EarnPage() {
         <p className="text-xs text-amber-200">
           Guarda annunci e guadagna <span className="font-bold text-amber-400">$0.003</span> per ogni video completato!
         </p>
+      </div>
+
+      {/* Reset Timer Banner */}
+      <div className="flex items-center justify-between p-3 rounded-xl bg-purple-500/10 border border-purple-500/30">
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 text-purple-400" />
+          <span className="text-xs text-purple-200">Reset Task Giornaliero</span>
+        </div>
+        <span className="text-xs font-bold text-purple-400">
+          {nextResetHours > 0 
+            ? `${Math.floor(nextResetHours)}h ${Math.round((nextResetHours % 1) * 60)}m`
+            : 'Reset imminente!'
+          }
+        </span>
       </div>
 
       {/* Tasks */}
