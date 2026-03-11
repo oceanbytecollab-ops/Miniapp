@@ -201,67 +201,46 @@ export function EarnPage() {
     });
   };
 
-  // Show RichPartners ad - only when explicitly called
+  // Show RichPartners ad - only works inside Telegram
   const showRichPartnersAd = () => {
-    return new Promise((resolve, reject) => {
+    return new Promise(async (resolve, reject) => {
       console.log('Attempting to show RichPartners ad...');
-      console.log('TelegramAdsController:', window.TelegramAdsController);
       
-      if (window.TelegramAdsController) {
-        try {
-          // Log available methods
-          console.log('Available methods:', Object.keys(window.TelegramAdsController));
-          console.log('showAd type:', typeof window.TelegramAdsController.showAd);
-          console.log('show type:', typeof window.TelegramAdsController.show);
+      try {
+        if (typeof window.TelegramAdsController === 'function') {
+          // Create new controller instance
+          const controller = new window.TelegramAdsController();
           
-          // Method 1: showAd with callbacks
-          if (typeof window.TelegramAdsController.showAd === 'function') {
-            console.log('Using showAd method...');
-            window.TelegramAdsController.showAd({
-              onAdCompleted: () => {
-                console.log('RichPartners ad completed');
-                resolve();
-              },
-              onAdError: (error) => {
-                console.error('RichPartners ad error:', error);
-                reject(error);
-              },
-              onAdClosed: () => {
-                console.log('RichPartners ad closed');
-                resolve();
-              }
+          // Initialize with our publisher config
+          await controller.initialize({
+            pubId: "1004723",
+            appId: "6478"
+          });
+          
+          console.log('RichPartners controller initialized');
+          
+          // Process the ad with TRIGGER type (requires user interaction)
+          if (typeof controller.process === 'function') {
+            await controller.process({
+              displayType: window.TelegramAdsController.AD_DISPLAY_TYPES.INTERSTITIAL_MIXED_TRIGGER
             });
+            console.log('RichPartners ad shown successfully');
+            resolve();
             return;
+          } else {
+            reject(new Error('No process method available'));
           }
-          
-          // Method 2: show() simple function
-          if (typeof window.TelegramAdsController.show === 'function') {
-            console.log('Using show method...');
-            window.TelegramAdsController.show(() => {
-              console.log('RichPartners ad completed via show()');
-              resolve();
-            });
-            return;
-          }
-          
-          // Method 3: Try direct call
-          if (typeof window.TelegramAdsController === 'function') {
-            console.log('Calling TelegramAdsController directly...');
-            window.TelegramAdsController(() => {
-              console.log('RichPartners ad completed via direct call');
-              resolve();
-            });
-            return;
-          }
-          
-          reject(new Error('No suitable RichPartners method found'));
-        } catch (e) {
-          console.error('RichPartners error:', e);
+        } else {
+          reject(new Error('TelegramAdsController not available'));
+        }
+      } catch (e) {
+        console.error('RichPartners error:', e.message);
+        // If it's the "Telegram ID not found" error, it means we're not in Telegram
+        if (e.message && e.message.includes('Telegram ID')) {
+          reject(new Error('RichPartners requires Telegram environment'));
+        } else {
           reject(e);
         }
-      } else {
-        console.log('TelegramAdsController not found on window');
-        reject(new Error('RichPartners not available'));
       }
     });
   };
