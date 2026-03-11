@@ -212,6 +212,26 @@ class WatchAdResponse(BaseModel):
     total_ads_watched: int
     message: str
 
+class WithdrawalRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    telegram_username: Optional[str] = None
+    wallet_address: str
+    amount_usd: float
+    amount_ton: float
+    status: str = "pending"  # pending, approved, rejected, completed
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class WithdrawalRequestCreate(BaseModel):
+    user_id: str
+    telegram_username: Optional[str] = None
+    wallet_address: str
+    amount_usd: float
+
+# TON conversion rate (virtual - you can adjust this)
+TON_USD_RATE = 5.50  # 1 TON = $5.50 USD
+
 # ==================== ADMIN PASSWORD ====================
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'change_me_in_production')
 
@@ -899,6 +919,109 @@ async def get_leaderboard():
         {"_id": 0, "user_id": 1, "balance": 1, "total_ads_watched": 1}
     ).sort("balance", -1).limit(10).to_list(10)
     return top_users
+
+# ==================== WITHDRAWAL API ====================
+
+@api_router.post("/withdrawals/request")
+async def create_withdrawal_request(request: WithdrawalRequestCreate):
+    """Create a withdrawal request"""
+    # Get user earnings to verify balance
+    earnings = await db.earnings.find_one({"user_id": request.user_id}, {"_id": 0})
+    
+    if not earnings:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    current_balance = earnings.get('balance', 0)
+    
+    if request.amount_usd <= 0:
+        raise HTTPException(status_code=400, detail="Amount must be positive")
+    
+    if request.amount_usd > current_balance:
+        raise HTTPException(status_code=400, detail="Insufficient balance")
+    
+    # Convert USD to TON
+    amount_ton = round(request.amount_usd / TON_USD_RATE, 6)
+    
+    # Create withdrawal request
+    withdrawal = WithdrawalRequest(
+        user_id=request.user_id,
+        telegram_username=request.telegram_username,
+        wallet_address=request.wallet_address,
+        amount_usd=request.amount_usd,
+        amount_ton=amount_ton
+    )
+    
+    withdrawal_dict = withdrawal.model_dump()
+    withdrawal_dict['created_at'] = withdrawal_dict['created_at'].isoformat()
+    
+    await db.withdrawals.insert_one(withdrawal_dict)
+    
+    # Deduct balance from user
+    new_balance = round(current_balance - request.amount_usd, 3)
+    await db.earnings.update_one(
+        {"user_id": request.user_id},
+        {"$set": {"balance": new_balance}}
+    )
+    
+    return {
+        "success": True,
+        "withdrawal_id": withdrawal.id,
+        "amount_usd": request.amount_usd,
+        "amount_ton": amount_ton,
+        "new_balance": new_balance,
+        "message": f"Richiesta di prelievo di {amount_ton:.6f} TON inviata!"
+    }
+
+@api_router.get("/withdrawals/user/{user_id}")
+async def get_user_withdrawals(user_id: str):
+    """Get all withdrawal requests for a user"""
+    withdrawals = await db.withdrawals.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    return withdrawals
+
+@api_router.get("/withdrawals/all")
+async def get_all_withdrawals():
+    """Get all withdrawal requests (admin)"""
+    withdrawals = await db.withdrawals.find(
+        {},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return withdrawals
+
+@api_router.patch("/withdrawals/{withdrawal_id}/status")
+async def update_withdrawal_status(withdrawal_id: str, status: str):
+    """Update withdrawal request status (admin)"""
+    if status not in ["pending", "approved", "rejected", "completed"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    existing = await db.withdrawals.find_one({"id": withdrawal_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Withdrawal not found")
+    
+    # If rejecting, refund the balance
+    if status == "rejected" and existing.get("status") == "pending":
+        user_earnings = await db.earnings.find_one({"user_id": existing["user_id"]}, {"_id": 0})
+        if user_earnings:
+            new_balance = round(user_earnings.get("balance", 0) + existing["amount_usd"], 3)
+            await db.earnings.update_one(
+                {"user_id": existing["user_id"]},
+                {"$set": {"balance": new_balance}}
+            )
+    
+    await db.withdrawals.update_one(
+        {"id": withdrawal_id},
+        {"$set": {"status": status}}
+    )
+    
+    updated = await db.withdrawals.find_one({"id": withdrawal_id}, {"_id": 0})
+    return updated
+
+@api_router.get("/ton/rate")
+async def get_ton_rate():
+    """Get current TON/USD conversion rate"""
+    return {"rate": TON_USD_RATE, "currency": "USD"}
 
 # Include the router in the main app
 app.include_router(api_router)

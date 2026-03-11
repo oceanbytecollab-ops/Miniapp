@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock, Wallet, Send, X, ArrowRightLeft } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { useTelegram } from '../contexts/TelegramContext';
+import { useTonConnectUI, useTonWallet } from '@tonconnect/ui-react';
 import { toast } from 'sonner';
 import axios from 'axios';
 
@@ -25,14 +27,23 @@ const TASK_CONFIG = {
   5: { provider: 'coming_soon', available: false }
 };
 
+const TON_USD_RATE = 5.50; // 1 TON = $5.50 USD
+
 export function EarnPage() {
   const { user } = useTelegram();
+  const [tonConnectUI] = useTonConnectUI();
+  const wallet = useTonWallet();
   const [earnings, setEarnings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [watchingAd, setWatchingAd] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawals, setWithdrawals] = useState([]);
 
   const userId = user?.id?.toString() || 'anonymous';
+  const telegramUsername = user?.username || '';
 
   // Fetch user earnings
   const fetchEarnings = useCallback(async () => {
@@ -46,9 +57,20 @@ export function EarnPage() {
     }
   }, [userId]);
 
+  // Fetch user withdrawals
+  const fetchWithdrawals = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API}/withdrawals/user/${userId}`);
+      setWithdrawals(response.data);
+    } catch (error) {
+      console.error('Error fetching withdrawals:', error);
+    }
+  }, [userId]);
+
   useEffect(() => {
     fetchEarnings();
-  }, [fetchEarnings]);
+    fetchWithdrawals();
+  }, [fetchEarnings, fetchWithdrawals]);
 
   // Cooldown timer
   useEffect(() => {
@@ -57,6 +79,66 @@ export function EarnPage() {
       return () => clearTimeout(timer);
     }
   }, [cooldown]);
+
+  // Connect wallet
+  const handleConnectWallet = async () => {
+    try {
+      await tonConnectUI.openModal();
+    } catch (error) {
+      toast.error('Errore nella connessione del wallet');
+    }
+  };
+
+  // Disconnect wallet
+  const handleDisconnectWallet = async () => {
+    try {
+      await tonConnectUI.disconnect();
+      toast.success('Wallet disconnesso');
+    } catch (error) {
+      toast.error('Errore nella disconnessione');
+    }
+  };
+
+  // Request withdrawal
+  const handleWithdraw = async () => {
+    if (!wallet) {
+      toast.error('Connetti prima il tuo wallet TON');
+      return;
+    }
+
+    const amount = parseFloat(withdrawAmount);
+    if (isNaN(amount) || amount <= 0) {
+      toast.error('Inserisci un importo valido');
+      return;
+    }
+
+    if (amount > (earnings?.balance || 0)) {
+      toast.error('Saldo insufficiente');
+      return;
+    }
+
+    setWithdrawing(true);
+    try {
+      const response = await axios.post(`${API}/withdrawals/request`, {
+        user_id: userId,
+        telegram_username: telegramUsername,
+        wallet_address: wallet.account.address,
+        amount_usd: amount
+      });
+
+      if (response.data.success) {
+        toast.success(response.data.message);
+        setEarnings(prev => ({ ...prev, balance: response.data.new_balance }));
+        setShowWithdrawModal(false);
+        setWithdrawAmount('');
+        fetchWithdrawals();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Errore nella richiesta');
+    } finally {
+      setWithdrawing(false);
+    }
+  };
 
   // Show Monetag ad
   const showMonetagAd = () => {
@@ -88,7 +170,7 @@ export function EarnPage() {
               reject(error);
             },
             onAdClosed: () => {
-              resolve(); // Consider closed as completed
+              resolve();
             }
           });
         } catch (e) {
@@ -132,7 +214,6 @@ export function EarnPage() {
     setWatchingAd(true);
     
     try {
-      // Show ad based on provider
       try {
         if (taskConfig.provider === 'monetag') {
           await showMonetagAd();
@@ -144,7 +225,6 @@ export function EarnPage() {
         await simulateAd();
       }
       
-      // Record ad watched
       const response = await axios.post(`${API}/earnings/watch-ad`, {
         user_id: userId,
         ad_completed: true
@@ -159,7 +239,7 @@ export function EarnPage() {
         }));
         
         toast.success(response.data.message);
-        setCooldown(5); // 5 second cooldown
+        setCooldown(5);
       }
     } catch (error) {
       if (error.response?.status === 429) {
@@ -172,7 +252,7 @@ export function EarnPage() {
     }
   };
 
-  // Calculate task status - No more sequential unlock
+  // Calculate task status
   const getTaskStatus = (taskNumber) => {
     if (!earnings) return 'active';
     
@@ -185,6 +265,12 @@ export function EarnPage() {
     if (progress >= required) return 'completed';
     
     return 'active';
+  };
+
+  // Shorten wallet address
+  const shortenAddress = (address) => {
+    if (!address) return '';
+    return `${address.slice(0, 6)}...${address.slice(-4)}`;
   };
 
   if (loading) {
@@ -220,9 +306,102 @@ export function EarnPage() {
           </span>
         </div>
         <p className="text-white/70 text-xs mt-2">
+          ≈ {((earnings?.balance || 0) / TON_USD_RATE).toFixed(6)} TON
+        </p>
+        <p className="text-white/60 text-xs">
           {earnings?.total_ads_watched || 0} annunci guardati in totale
         </p>
       </motion.div>
+
+      {/* Wallet Connection & Withdraw Section */}
+      <motion.div
+        initial={{ y: 20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.1 }}
+        className="rounded-xl p-4"
+        style={{
+          background: 'linear-gradient(135deg, rgba(0, 136, 204, 0.15) 0%, rgba(0, 102, 204, 0.1) 100%)',
+          border: '1px solid rgba(0, 136, 204, 0.3)'
+        }}
+      >
+        <div className="flex items-center gap-2 mb-3">
+          <Wallet className="h-5 w-5 text-cyan-400" />
+          <h3 className="font-bold text-sm">TON Wallet</h3>
+        </div>
+
+        {wallet ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg">
+              <div>
+                <p className="text-xs text-muted-foreground">Wallet Connesso</p>
+                <p className="font-mono text-sm text-cyan-400">
+                  {shortenAddress(wallet.account.address)}
+                </p>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={handleDisconnectWallet}
+                className="text-red-400 hover:text-red-300"
+              >
+                Disconnetti
+              </Button>
+            </div>
+
+            <Button
+              onClick={() => setShowWithdrawModal(true)}
+              disabled={(earnings?.balance || 0) <= 0}
+              className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold"
+            >
+              <Send className="h-4 w-4 mr-2" />
+              Richiedi Prelievo
+            </Button>
+          </div>
+        ) : (
+          <Button
+            onClick={handleConnectWallet}
+            className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold"
+          >
+            <Wallet className="h-4 w-4 mr-2" />
+            Connetti Wallet TON
+          </Button>
+        )}
+      </motion.div>
+
+      {/* Pending Withdrawals */}
+      {withdrawals.length > 0 && (
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.15 }}
+          className="rounded-xl p-4 bg-amber-500/10 border border-amber-500/20"
+        >
+          <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
+            <ArrowRightLeft className="h-4 w-4 text-amber-400" />
+            Richieste di Prelievo
+          </h3>
+          <div className="space-y-2 max-h-32 overflow-y-auto">
+            {withdrawals.slice(0, 3).map((w) => (
+              <div key={w.id} className="flex items-center justify-between text-xs p-2 bg-black/20 rounded-lg">
+                <div>
+                  <span className="font-mono">{w.amount_ton.toFixed(6)} TON</span>
+                  <span className="text-muted-foreground ml-1">(${w.amount_usd.toFixed(3)})</span>
+                </div>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  w.status === 'completed' ? 'bg-green-500/20 text-green-400' :
+                  w.status === 'approved' ? 'bg-blue-500/20 text-blue-400' :
+                  w.status === 'rejected' ? 'bg-red-500/20 text-red-400' :
+                  'bg-amber-500/20 text-amber-400'
+                }`}>
+                  {w.status === 'pending' ? 'In attesa' :
+                   w.status === 'approved' ? 'Approvato' :
+                   w.status === 'completed' ? 'Completato' : 'Rifiutato'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       {/* Info Banner */}
       <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
@@ -307,7 +486,6 @@ export function EarnPage() {
                   </div>
                 </div>
 
-                {/* Progress Bar */}
                 {status !== 'coming_soon' && (
                   <div className="mb-3">
                     <div className="flex justify-between text-xs mb-1">
@@ -329,7 +507,6 @@ export function EarnPage() {
                   </div>
                 )}
 
-                {/* Watch Ad Button */}
                 {status === 'active' && (
                   <Button
                     onClick={() => handleWatchAd(taskNum)}
@@ -386,6 +563,94 @@ export function EarnPage() {
           </div>
         </div>
       </div>
+
+      {/* Withdraw Modal */}
+      <AnimatePresence>
+        {showWithdrawModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+            onClick={() => setShowWithdrawModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="w-full max-w-sm rounded-2xl p-5"
+              style={{
+                background: 'linear-gradient(145deg, #1a1a2e 0%, #16213e 100%)',
+                border: '1px solid rgba(0, 136, 204, 0.3)'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold flex items-center gap-2">
+                  <Send className="h-5 w-5 text-cyan-400" />
+                  Richiedi Prelievo
+                </h3>
+                <button onClick={() => setShowWithdrawModal(false)}>
+                  <X className="h-5 w-5 text-gray-400 hover:text-white" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Saldo disponibile</p>
+                  <p className="text-2xl font-bold text-green-400">${earnings?.balance?.toFixed(3) || '0.000'}</p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Wallet destinazione</p>
+                  <p className="font-mono text-sm text-cyan-400 bg-black/30 p-2 rounded-lg truncate">
+                    {wallet?.account.address}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Importo da prelevare (USD)</p>
+                  <Input
+                    type="number"
+                    step="0.001"
+                    placeholder="0.000"
+                    value={withdrawAmount}
+                    onChange={(e) => setWithdrawAmount(e.target.value)}
+                    className="bg-black/30 border-cyan-500/30"
+                  />
+                  {withdrawAmount && !isNaN(parseFloat(withdrawAmount)) && (
+                    <p className="text-xs text-cyan-400 mt-1">
+                      ≈ {(parseFloat(withdrawAmount) / TON_USD_RATE).toFixed(6)} TON
+                    </p>
+                  )}
+                </div>
+
+                <div className="text-xs text-amber-400 bg-amber-500/10 p-2 rounded-lg">
+                  Tasso di conversione: 1 TON = ${TON_USD_RATE} USD
+                </div>
+
+                <Button
+                  onClick={handleWithdraw}
+                  disabled={withdrawing || !withdrawAmount}
+                  className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold"
+                >
+                  {withdrawing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Invio richiesta...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4 mr-2" />
+                      Conferma Prelievo
+                    </>
+                  )}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

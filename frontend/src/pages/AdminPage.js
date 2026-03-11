@@ -5,7 +5,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut, Users, TrendingUp, Layers, Check, X } from 'lucide-react';
+import { Shield, Trophy, Settings, Send, Trash2, Plus, LogOut, Users, TrendingUp, Layers, Check, X, Wallet, ArrowRightLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -38,6 +38,7 @@ export function AdminPage() {
   const [telegramUsers, setTelegramUsers] = useState([]);
   const [appStats, setAppStats] = useState({ total_users: 0, total_accesses: 0, today_accesses: 0 });
   const [multiples, setMultiples] = useState([]);
+  const [withdrawals, setWithdrawals] = useState([]);
 
   // Form states
   const [newTournament, setNewTournament] = useState({ name: '', image_url: '', year: 2026 });
@@ -108,18 +109,20 @@ export function AdminPage() {
 
   const fetchAllData = async () => {
     try {
-      const [tournamentsRes, settingsRes, usersRes, statsRes, multiplesRes] = await Promise.all([
+      const [tournamentsRes, settingsRes, usersRes, statsRes, multiplesRes, withdrawalsRes] = await Promise.all([
         axios.get(`${API}/tournaments`),
         axios.get(`${API}/settings`),
         axios.get(`${API}/telegram-users`),
         axios.get(`${API}/telegram-users/stats`),
         axios.get(`${API}/multiples`),
+        axios.get(`${API}/withdrawals/all`),
       ]);
       setTournaments(tournamentsRes.data);
       setSettings(settingsRes.data);
       setTelegramUsers(usersRes.data);
       setAppStats(statsRes.data);
       setMultiples(multiplesRes.data);
+      setWithdrawals(withdrawalsRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
     }
@@ -389,6 +392,16 @@ export function AdminPage() {
     }
   };
 
+  const handleUpdateWithdrawalStatus = async (id, status) => {
+    try {
+      await axios.patch(`${API}/withdrawals/${id}/status?status=${status}`);
+      fetchAllData();
+      toast.success(`Prelievo ${status === 'approved' ? 'approvato' : status === 'completed' ? 'completato' : 'rifiutato'}`);
+    } catch (error) {
+      toast.error('Errore nell\'aggiornamento');
+    }
+  };
+
   // Login Screen
   if (!isAdminAuth) {
     return (
@@ -456,7 +469,7 @@ export function AdminPage() {
 
       {/* Tabs */}
       <Tabs defaultValue="matches" className="px-4 pt-4">
-        <TabsList className="grid grid-cols-4 w-full">
+        <TabsList className="grid grid-cols-5 w-full">
           <TabsTrigger value="matches" className="text-xs">
             <Trophy className="h-3 w-3 mr-1" />
             Partite
@@ -464,6 +477,10 @@ export function AdminPage() {
           <TabsTrigger value="multiples" className="text-xs">
             <Layers className="h-3 w-3 mr-1" />
             Multiple
+          </TabsTrigger>
+          <TabsTrigger value="withdrawals" className="text-xs">
+            <Wallet className="h-3 w-3 mr-1" />
+            Prelievi
           </TabsTrigger>
           <TabsTrigger value="users" className="text-xs">
             <Users className="h-3 w-3 mr-1" />
@@ -949,6 +966,97 @@ export function AdminPage() {
                   Test
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Withdrawals Tab */}
+        <TabsContent value="withdrawals" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm flex items-center gap-2">
+                <ArrowRightLeft className="h-4 w-4" />
+                Richieste di Prelievo ({withdrawals.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {withdrawals.length === 0 ? (
+                <p className="text-center text-muted-foreground py-4">Nessuna richiesta di prelievo</p>
+              ) : (
+                <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+                  {withdrawals.map((w) => (
+                    <div 
+                      key={w.id} 
+                      className={`p-4 rounded-lg border ${
+                        w.status === 'completed' ? 'border-green-500/30 bg-green-500/5' :
+                        w.status === 'approved' ? 'border-blue-500/30 bg-blue-500/5' :
+                        w.status === 'rejected' ? 'border-red-500/30 bg-red-500/5' :
+                        'border-amber-500/30 bg-amber-500/5'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <p className="font-bold text-sm">
+                            {w.amount_ton?.toFixed(6)} TON
+                            <span className="text-muted-foreground font-normal ml-1">(${w.amount_usd?.toFixed(3)})</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            User: {w.telegram_username || w.user_id}
+                          </p>
+                        </div>
+                        <span className={`px-2 py-1 rounded text-xs font-bold ${
+                          w.status === 'completed' ? 'bg-green-500/20 text-green-400' :
+                          w.status === 'approved' ? 'bg-blue-500/20 text-blue-400' :
+                          w.status === 'rejected' ? 'bg-red-500/20 text-red-400' :
+                          'bg-amber-500/20 text-amber-400'
+                        }`}>
+                          {w.status === 'pending' ? 'In attesa' :
+                           w.status === 'approved' ? 'Approvato' :
+                           w.status === 'completed' ? 'Completato' : 'Rifiutato'}
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-muted-foreground mb-3">
+                        <p className="font-mono break-all">Wallet: {w.wallet_address}</p>
+                        <p className="mt-1">Data: {new Date(w.created_at).toLocaleString('it-IT')}</p>
+                      </div>
+
+                      {w.status === 'pending' && (
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm" 
+                            className="flex-1 bg-green-600 hover:bg-green-700"
+                            onClick={() => handleUpdateWithdrawalStatus(w.id, 'approved')}
+                          >
+                            <Check className="h-3 w-3 mr-1" />
+                            Approva
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="destructive"
+                            className="flex-1"
+                            onClick={() => handleUpdateWithdrawalStatus(w.id, 'rejected')}
+                          >
+                            <X className="h-3 w-3 mr-1" />
+                            Rifiuta
+                          </Button>
+                        </div>
+                      )}
+
+                      {w.status === 'approved' && (
+                        <Button 
+                          size="sm" 
+                          className="w-full bg-blue-600 hover:bg-blue-700"
+                          onClick={() => handleUpdateWithdrawalStatus(w.id, 'completed')}
+                        >
+                          <Check className="h-3 w-3 mr-1" />
+                          Segna come Completato
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

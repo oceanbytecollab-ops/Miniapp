@@ -2,6 +2,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AppProvider } from "./contexts/AppContext";
 import { TelegramProvider } from "./contexts/TelegramContext";
+import { TonConnectUIProvider } from "@tonconnect/ui-react";
 import { Header } from "./components/Header";
 import { BottomNav } from "./components/BottomNav";
 import { Sidebar } from "./components/Sidebar";
@@ -12,6 +13,8 @@ import { AdminPage } from "./pages/AdminPage";
 import { EarnPage } from "./pages/EarnPage";
 import { Toaster } from "./components/ui/sonner";
 import { useGlobalClickSound } from "./hooks/useClickSound";
+
+const manifestUrl = `${window.location.origin}/tonconnect-manifest.json`;
 
 function AppContent() {
   // Enable global click sound on all clickable elements
@@ -38,13 +41,15 @@ function AppContent() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <TelegramProvider>
-        <AppProvider>
-          <AppContent />
-        </AppProvider>
-      </TelegramProvider>
-    </BrowserRouter>
+    <TonConnectUIProvider manifestUrl={manifestUrl}>
+      <BrowserRouter>
+        <TelegramProvider>
+          <AppProvider>
+            <AppContent />
+          </AppProvider>
+        </TelegramProvider>
+      </BrowserRouter>
+    </TonConnectUIProvider>
   );
 }
 
