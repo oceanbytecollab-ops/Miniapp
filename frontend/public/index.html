@@ -26,12 +26,28 @@
         <script src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js"></script>
         <script>
             window.onClickaShowAd = null;
-            window.initCdTma({ id: 6113387 })
-                .then(show => {
-                    window.onClickaShowAd = show;
-                    console.log('OnClicka initialized - Spot ID: 6113387');
-                })
-                .catch(err => console.log('OnClicka init error:', err));
+            
+            // Initialize OnClicka when DOM is ready
+            function initOnClicka() {
+                if (typeof window.initCdTma === 'function') {
+                    window.initCdTma({ id: 6113387 })
+                        .then(show => {
+                            window.onClickaShowAd = show;
+                            console.log('OnClicka ready - Spot ID: 6113387');
+                        })
+                        .catch(err => console.log('OnClicka init error:', err));
+                } else {
+                    // Retry after 500ms if not ready
+                    setTimeout(initOnClicka, 500);
+                }
+            }
+            
+            // Start initialization
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initOnClicka);
+            } else {
+                initOnClicka();
+            }
         </script>
         <title>ATP PRO TEAM - Pronostici Tennis</title>
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>

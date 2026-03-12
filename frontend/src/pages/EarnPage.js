@@ -228,9 +228,24 @@ export function EarnPage() {
 
   // Show OnClicka TMA Rewarded Video ad
   const showOnClickaAd = () => {
-    return new Promise((resolve, reject) => {
+    return new Promise(async (resolve, reject) => {
+      console.log('OnClicka: Attempting to show ad...');
+      
+      // If not initialized yet, try to initialize now
+      if (!window.onClickaShowAd && typeof window.initCdTma === 'function') {
+        console.log('OnClicka: Initializing on demand...');
+        try {
+          window.onClickaShowAd = await window.initCdTma({ id: 6113387 });
+          console.log('OnClicka: Initialized successfully');
+        } catch (initErr) {
+          console.log('OnClicka: Init failed', initErr);
+          reject(new Error('OnClicka init failed'));
+          return;
+        }
+      }
+      
       if (!window.onClickaShowAd) {
-        console.log('OnClicka not ready');
+        console.log('OnClicka: Not ready');
         reject(new Error('OnClicka not ready'));
         return;
       }
@@ -238,11 +253,11 @@ export function EarnPage() {
       console.log('OnClicka: Starting rewarded video...');
       window.onClickaShowAd()
         .then(() => {
-          console.log('OnClicka ad completed successfully');
+          console.log('OnClicka: Ad completed successfully');
           resolve();
         })
         .catch((error) => {
-          console.log('OnClicka ad not completed:', error);
+          console.log('OnClicka: Ad not completed', error);
           reject(error);
         });
     });
