@@ -211,22 +211,31 @@ export function EarnPage() {
     return new Promise((resolve, reject) => {
       console.log('Attempting to show RichPartners ad...');
       
-      if (window.TelegramAdsController && typeof window.TelegramAdsController.triggerNativeNotification === 'function') {
-        console.log('Calling triggerNativeNotification...');
-        
-        window.TelegramAdsController.triggerNativeNotification(false)
-          .then((result) => {
-            console.log('RichPartners ad completed:', result);
-            resolve(result);
-          })
-          .catch((error) => {
-            console.error('RichPartners ad error:', error);
-            reject(error);
-          });
-      } else {
-        console.error('TelegramAdsController.triggerNativeNotification not available');
-        reject(new Error('RichPartners not available'));
+      // Check if controller is ready
+      if (!window.TelegramAdsController) {
+        console.error('TelegramAdsController not initialized');
+        reject(new Error('RichPartners not initialized'));
+        return;
       }
+      
+      if (typeof window.TelegramAdsController.triggerNativeNotification !== 'function') {
+        console.error('triggerNativeNotification not available');
+        reject(new Error('RichPartners method not available'));
+        return;
+      }
+      
+      console.log('Calling triggerNativeNotification(true) for immediate display...');
+      
+      // Use TRUE to display ad immediately after click
+      window.TelegramAdsController.triggerNativeNotification(true)
+        .then((result) => {
+          console.log('RichPartners ad completed:', result);
+          resolve(result);
+        })
+        .catch((error) => {
+          console.error('RichPartners ad error:', error);
+          reject(error);
+        });
     });
   };
 
@@ -263,6 +272,9 @@ export function EarnPage() {
     
     try {
       // Try to show the ad with a timeout
+      // RichPartners needs more time, Monetag is faster
+      const timeoutMs = taskConfig.provider === 'richpartners' ? 10000 : 3000;
+      
       const adPromise = new Promise(async (resolve, reject) => {
         try {
           if (taskConfig.provider === 'monetag') {
@@ -276,9 +288,9 @@ export function EarnPage() {
         }
       });
       
-      // Set a 3 second timeout for the ad to start
+      // Set timeout for the ad to complete
       const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Ad timeout')), 3000);
+        setTimeout(() => reject(new Error('Ad timeout')), timeoutMs);
       });
       
       try {
