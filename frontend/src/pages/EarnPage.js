@@ -21,7 +21,7 @@ const TASK_REQUIREMENTS = {
 const TASK_CONFIG = {
   1: { provider: 'monetag', available: true },
   2: { provider: 'richpartners', available: true },
-  3: { provider: 'coming_soon', available: false },
+  3: { provider: 'onclicka', available: true },
   4: { provider: 'coming_soon', available: false },
   5: { provider: 'coming_soon', available: false }
 };
@@ -226,6 +226,28 @@ export function EarnPage() {
     });
   };
 
+  // Show OnClicka TMA Rewarded Video ad
+  const showOnClickaAd = () => {
+    return new Promise((resolve, reject) => {
+      if (!window.onClickaShowAd) {
+        console.log('OnClicka not ready');
+        reject(new Error('OnClicka not ready'));
+        return;
+      }
+      
+      console.log('OnClicka: Starting rewarded video...');
+      window.onClickaShowAd()
+        .then(() => {
+          console.log('OnClicka ad completed successfully');
+          resolve();
+        })
+        .catch((error) => {
+          console.log('OnClicka ad not completed:', error);
+          reject(error);
+        });
+    });
+  };
+
   // Simulate ad for fallback
   const simulateAd = () => {
     return new Promise((resolve) => {
@@ -258,8 +280,9 @@ export function EarnPage() {
     setWatchingAd(true);
     
     try {
-      // For RichPartners, don't use timeout - wait for the ad to complete naturally
+      // Handle different ad providers
       if (taskConfig.provider === 'richpartners') {
+        // RichPartners - wait for ad to complete naturally
         try {
           await showRichPartnersAd();
           toast.success('Annuncio completato!');
@@ -268,8 +291,18 @@ export function EarnPage() {
           toast.info('Caricamento annuncio alternativo...');
           await simulateAd();
         }
+      } else if (taskConfig.provider === 'onclicka') {
+        // OnClicka TMA Rewarded Video
+        try {
+          await showOnClickaAd();
+          toast.success('Video completato!');
+        } catch (adError) {
+          console.log('OnClicka failed:', adError);
+          toast.info('Caricamento annuncio alternativo...');
+          await simulateAd();
+        }
       } else {
-        // For Monetag, use timeout
+        // Monetag - use timeout
         const adPromise = new Promise(async (resolve, reject) => {
           try {
             await showMonetagAd();
