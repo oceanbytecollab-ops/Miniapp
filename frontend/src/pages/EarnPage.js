@@ -343,7 +343,8 @@ export function EarnPage() {
       
       const response = await axios.post(`${API}/earnings/watch-ad`, {
         user_id: userId,
-        ad_completed: true
+        ad_completed: true,
+        task_number: taskNumber
       });
       
       if (response.data.success) {

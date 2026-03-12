@@ -203,6 +203,7 @@ class UserEarnings(BaseModel):
 class WatchAdRequest(BaseModel):
     user_id: str
     ad_completed: bool = True
+    task_number: int = 1  # Which task the user is watching ads for
 
 class WatchAdResponse(BaseModel):
     success: bool
@@ -898,6 +899,10 @@ async def watch_ad(request: WatchAdRequest):
     if not request.ad_completed:
         raise HTTPException(status_code=400, detail="Ad must be completed to receive reward")
     
+    # Validate task number
+    if request.task_number < 1 or request.task_number > 5:
+        raise HTTPException(status_code=400, detail="Invalid task number")
+    
     # Get or create user earnings
     earnings = await db.earnings.find_one({"user_id": request.user_id}, {"_id": 0})
     
@@ -919,38 +924,23 @@ async def watch_ad(request: WatchAdRequest):
                 detail=f"Please wait {int(AD_COOLDOWN_SECONDS - time_diff)} seconds before watching another ad"
             )
     
-    # Calculate current task
-    current_task = 1
-    if earnings.get('task1_progress', 0) >= TASK_REQUIREMENTS[1]:
-        current_task = 2
-    if earnings.get('task2_progress', 0) >= TASK_REQUIREMENTS[2]:
-        current_task = 3
-    if earnings.get('task3_progress', 0) >= TASK_REQUIREMENTS[3]:
-        current_task = 4
-    if earnings.get('task4_progress', 0) >= TASK_REQUIREMENTS[4]:
-        current_task = 5
-    if earnings.get('task5_progress', 0) >= TASK_REQUIREMENTS[5]:
-        current_task = 6  # All completed
-    
-    # If all tasks completed, still allow watching but no task progress
-    task_field = f"task{current_task}_progress" if current_task <= 5 else None
+    # Use the task number from the request
+    current_task = request.task_number
+    task_field = f"task{current_task}_progress"
     
     # Update earnings
     new_balance = round(earnings.get('balance', 0) + AD_REWARD, 3)
     new_total_ads = earnings.get('total_ads_watched', 0) + 1
     
+    current_progress = earnings.get(task_field, 0)
+    new_progress = current_progress + 1
+    
     update_data = {
         "balance": new_balance,
         "total_ads_watched": new_total_ads,
-        "last_ad_watched": datetime.now(timezone.utc).isoformat()
+        "last_ad_watched": datetime.now(timezone.utc).isoformat(),
+        task_field: new_progress
     }
-    
-    if task_field:
-        current_progress = earnings.get(task_field, 0)
-        new_progress = current_progress + 1
-        update_data[task_field] = new_progress
-    else:
-        new_progress = 0
     
     await db.earnings.update_one(
         {"user_id": request.user_id},
@@ -959,11 +949,11 @@ async def watch_ad(request: WatchAdRequest):
     
     # Calculate task info for response
     task_total = TASK_REQUIREMENTS.get(current_task, 0)
-    task_progress = new_progress if current_task <= 5 else 0
+    task_progress = new_progress
     
     # Check if task was just completed
     message = f"+${AD_REWARD:.3f} guadagnato!"
-    if current_task <= 5 and task_progress >= task_total:
+    if task_progress >= task_total:
         message = f"🎉 Task {current_task} completata! +${AD_REWARD:.3f}"
     
     return WatchAdResponse(
