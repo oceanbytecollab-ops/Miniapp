@@ -206,21 +206,23 @@ export function EarnPage() {
     });
   };
 
-  // Show RichPartners ad using triggerNativeNotification
+  // Show RichPartners ad using triggerInterstitialVideo
   const showRichPartnersAd = () => {
     return new Promise((resolve, reject) => {
-      if (!window.TelegramAdsController) {
-        reject(new Error('RichPartners not ready'));
+      if (!window.richadsController) {
+        console.error('RichAds controller not ready');
+        reject(new Error('RichAds not ready'));
         return;
       }
       
-      window.TelegramAdsController.triggerNativeNotification()
+      console.log('RichAds: Calling triggerInterstitialVideo()...');
+      window.richadsController.triggerInterstitialVideo()
         .then((result) => {
-          console.log('RichPartners ad completed:', result);
+          console.log('RichAds ad completed:', result);
           resolve(result);
         })
         .catch((error) => {
-          console.log('RichPartners ad error:', error);
+          console.log('RichAds ad error:', error);
           reject(error);
         });
     });
