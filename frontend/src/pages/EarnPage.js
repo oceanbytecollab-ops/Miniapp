@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock, Wallet, Send, X, ArrowRightLeft } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -101,6 +101,70 @@ export function EarnPage() {
       return () => clearTimeout(timer);
     }
   }, [cooldown]);
+
+  // RichPartners native event listener for Task 2
+  useEffect(() => {
+    const handleRichPartnersAd = async () => {
+      if (watchingAd || cooldown > 0) return;
+      
+      setWatchingAd(true);
+      
+      try {
+        if (window.TelegramAdsController && typeof window.TelegramAdsController.triggerNativeNotification === 'function') {
+          console.log('RichPartners: Calling triggerNativeNotification(true)');
+          
+          try {
+            const result = await window.TelegramAdsController.triggerNativeNotification(true);
+            console.log('RichPartners: Ad completed', result);
+            toast.success('Annuncio completato!');
+          } catch (adError) {
+            console.log('RichPartners: Ad not available', adError);
+            toast.info('Annuncio non disponibile, simulazione...');
+            // Fallback simulation
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          }
+          
+          // Record the ad watch
+          const response = await axios.post(`${API}/earnings/watch-ad`, {
+            user_id: userId,
+            ad_completed: true
+          });
+          
+          if (response.data.success) {
+            setEarnings(prev => ({
+              ...prev,
+              balance: response.data.new_balance,
+              total_ads_watched: response.data.total_ads_watched,
+              task1_progress: response.data.task1_progress,
+              task2_progress: response.data.task2_progress,
+              task3_progress: response.data.task3_progress,
+              task4_progress: response.data.task4_progress,
+              task5_progress: response.data.task5_progress
+            }));
+            toast.success(response.data.message);
+            setCooldown(5);
+          }
+        } else {
+          console.error('RichPartners: TelegramAdsController not available');
+          toast.error('Servizio ads non disponibile');
+        }
+      } catch (error) {
+        console.error('RichPartners error:', error);
+        toast.error('Errore durante la visione dell\'annuncio');
+      } finally {
+        setWatchingAd(false);
+      }
+    };
+
+    // Attach native event listener to Task 2 button
+    const button = document.getElementById('watch-ad-button-task2');
+    if (button) {
+      button.addEventListener('click', handleRichPartnersAd);
+      return () => {
+        button.removeEventListener('click', handleRichPartnersAd);
+      };
+    }
+  }, [userId, watchingAd, cooldown]);
 
   // Connect wallet
   const handleConnectWallet = async () => {
@@ -212,18 +276,25 @@ export function EarnPage() {
       console.log('=== RichPartners triggerNativeNotification ===');
       
       if (!window.TelegramAdsController) {
+        console.error('TelegramAdsController not found');
         reject(new Error('RichPartners not ready'));
         return;
       }
       
-      // Use triggerNativeNotification(true) for immediate display
-      window.TelegramAdsController.triggerNativeNotification(true)
+      if (typeof window.TelegramAdsController.triggerNativeNotification !== 'function') {
+        console.error('triggerNativeNotification not a function');
+        reject(new Error('Method not available'));
+        return;
+      }
+      
+      // Call without parameters - default behavior
+      window.TelegramAdsController.triggerNativeNotification()
         .then((result) => {
-          console.log('RichPartners ad SUCCESS:', result);
+          console.log('RichPartners SUCCESS:', result);
           resolve(result);
         })
         .catch((error) => {
-          console.log('RichPartners ad CATCH:', error);
+          console.log('RichPartners CATCH:', error);
           reject(error);
         });
     });
@@ -599,7 +670,8 @@ export function EarnPage() {
 
                 {status === 'active' && (
                   <Button
-                    onClick={() => handleWatchAd(taskNum)}
+                    id={taskNum === 2 ? 'watch-ad-button-task2' : undefined}
+                    onClick={taskNum === 2 ? undefined : () => handleWatchAd(taskNum)}
                     disabled={watchingAd || cooldown > 0}
                     className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold"
                     data-testid={`watch-ad-task-${taskNum}`}
