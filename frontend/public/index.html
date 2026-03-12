@@ -15,20 +15,12 @@
         <!-- RichPartners Telegram Ads SDK -->
         <script src="https://richinfo.co/richpartners/telegram/js/tg-ob.js"></script>
         <script>
-            // Initialize RichPartners controller
-            window.RichPartnersReady = false;
-            
-            try {
-                window.TelegramAdsController = new TelegramAdsController();
-                window.TelegramAdsController.initialize({
-                    pubId: "792361",
-                    appId: "1396"
-                });
-                window.RichPartnersReady = true;
-                console.log('RichPartners initialized successfully');
-            } catch (e) {
-                console.error('RichPartners initialization error:', e);
-            }
+            window.TelegramAdsController = new TelegramAdsController();
+            window.TelegramAdsController.initialize({
+                pubId: "1004723",
+                appId: "6478"
+            });
+            console.log('RichPartners initialized - pubId: 1004723, appId: 6478');
         </script>
         <title>ATP PRO TEAM - Pronostici Tennis</title>
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>
