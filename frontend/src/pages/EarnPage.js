@@ -206,7 +206,7 @@ export function EarnPage() {
     });
   };
 
-  // Show RichPartners ad using triggerNativeNotification
+  // Show RichPartners ad using triggerInterstitialBanner
   const showRichPartnersAd = () => {
     return new Promise((resolve, reject) => {
       console.log('Attempting to show RichPartners ad...');
@@ -218,16 +218,16 @@ export function EarnPage() {
         return;
       }
       
-      if (typeof window.TelegramAdsController.triggerNativeNotification !== 'function') {
-        console.error('triggerNativeNotification not available');
+      if (typeof window.TelegramAdsController.triggerInterstitialBanner !== 'function') {
+        console.error('triggerInterstitialBanner not available');
         reject(new Error('RichPartners method not available'));
         return;
       }
       
-      console.log('Calling triggerNativeNotification(true) for immediate display...');
+      console.log('Calling triggerInterstitialBanner(true) for immediate display...');
       
       // Use TRUE to display ad immediately after click
-      window.TelegramAdsController.triggerNativeNotification(true)
+      window.TelegramAdsController.triggerInterstitialBanner(true)
         .then((result) => {
           console.log('RichPartners ad completed:', result);
           resolve(result);
