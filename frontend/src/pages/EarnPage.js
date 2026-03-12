@@ -333,11 +333,16 @@ export function EarnPage() {
       });
       
       if (response.data.success) {
+        // Use values from server instead of incrementing locally
         setEarnings(prev => ({
           ...prev,
           balance: response.data.new_balance,
           total_ads_watched: response.data.total_ads_watched,
-          [`task${taskNumber}_progress`]: (prev?.[`task${taskNumber}_progress`] || 0) + 1
+          task1_progress: response.data.task1_progress,
+          task2_progress: response.data.task2_progress,
+          task3_progress: response.data.task3_progress,
+          task4_progress: response.data.task4_progress,
+          task5_progress: response.data.task5_progress
         }));
         
         toast.success(response.data.message);

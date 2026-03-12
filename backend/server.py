@@ -213,6 +213,12 @@ class WatchAdResponse(BaseModel):
     task_total: int
     total_ads_watched: int
     message: str
+    # Individual task progresses for frontend sync
+    task1_progress: int = 0
+    task2_progress: int = 0
+    task3_progress: int = 0
+    task4_progress: int = 0
+    task5_progress: int = 0
 
 class WithdrawalRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -968,7 +974,13 @@ async def watch_ad(request: WatchAdRequest):
         task_progress=task_progress,
         task_total=task_total,
         total_ads_watched=new_total_ads,
-        message=message
+        message=message,
+        # Include all task progresses for frontend sync
+        task1_progress=update_data.get('task1_progress', earnings.get('task1_progress', 0)),
+        task2_progress=update_data.get('task2_progress', earnings.get('task2_progress', 0)),
+        task3_progress=update_data.get('task3_progress', earnings.get('task3_progress', 0)),
+        task4_progress=update_data.get('task4_progress', earnings.get('task4_progress', 0)),
+        task5_progress=update_data.get('task5_progress', earnings.get('task5_progress', 0))
     )
 
 @api_router.get("/earnings/leaderboard")
