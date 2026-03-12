@@ -9,11 +9,19 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
         <!-- Telegram WebApp SDK -->
-        <script src="https://telegram.org/js/telegram-web-app.js"></script>
+        <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
         <!-- Monetag SDK -->
         <script src="//libtl.com/sdk.js" data-zone="10705421" data-sdk="show_10705421"></script>
-        <!-- RichPartners Telegram Ads SDK - initialized on demand in EarnPage.js -->
-        <script src="https://richinfo.co/richpartners/telegram/js/tg-ob.js" defer></script>
+        <!-- RichPartners Telegram Ads SDK -->
+        <script src="https://richinfo.co/richpartners/telegram/js/tg-ob.js"></script>
+        <script>
+            // Initialize RichPartners controller
+            window.TelegramAdsController = new TelegramAdsController();
+            window.TelegramAdsController.initialize({
+                pubId: "1004723",
+                appId: "6478"
+            });
+        </script>
         <title>ATP PRO TEAM - Pronostici Tennis</title>
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>
     </head>

@@ -206,62 +206,26 @@ export function EarnPage() {
     });
   };
 
-  // Show RichPartners ad - only works inside Telegram
+  // Show RichPartners ad using triggerNativeNotification
   const showRichPartnersAd = () => {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
       console.log('Attempting to show RichPartners ad...');
       
-      try {
-        if (typeof window.TelegramAdsController === 'function') {
-          // Create controller instance
-          const controller = new window.TelegramAdsController();
-          
-          console.log('RichPartners controller created');
-          
-          // First try to initialize (this will fail outside Telegram)
-          try {
-            await controller.initialize({
-              pubId: "1004723",
-              appId: "6478"
-            });
-            console.log('RichPartners initialized successfully');
-          } catch (initError) {
-            console.log('Initialize failed (expected outside Telegram):', initError.message);
-            // Continue anyway - process might still work
-          }
-          
-          // Try to call process with TRIGGER type
-          try {
-            const displayType = window.TelegramAdsController.AD_DISPLAY_TYPES?.INTERSTITIAL_MIXED_TRIGGER 
-                             || 'INTERSTITIAL_MIXED_TRIGGER';
-            
-            await controller.process({
-              displayType: displayType
-            });
-            console.log('RichPartners ad shown via process()');
-            resolve();
-            return;
-          } catch (processError) {
-            console.log('Process with displayType failed:', processError.message);
-          }
-          
-          // Try process without params
-          try {
-            await controller.process();
-            console.log('RichPartners ad shown via process() without params');
-            resolve();
-            return;
-          } catch (processError2) {
-            console.log('Process without params failed:', processError2.message);
-          }
-          
-          reject(new Error('All RichPartners methods failed'));
-        } else {
-          reject(new Error('TelegramAdsController not available'));
-        }
-      } catch (e) {
-        console.error('RichPartners error:', e.message);
-        reject(e);
+      if (window.TelegramAdsController && typeof window.TelegramAdsController.triggerNativeNotification === 'function') {
+        console.log('Calling triggerNativeNotification...');
+        
+        window.TelegramAdsController.triggerNativeNotification(false)
+          .then((result) => {
+            console.log('RichPartners ad completed:', result);
+            resolve(result);
+          })
+          .catch((error) => {
+            console.error('RichPartners ad error:', error);
+            reject(error);
+          });
+      } else {
+        console.error('TelegramAdsController.triggerNativeNotification not available');
+        reject(new Error('RichPartners not available'));
       }
     });
   };
