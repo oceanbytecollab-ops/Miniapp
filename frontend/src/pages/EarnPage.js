@@ -209,32 +209,30 @@ export function EarnPage() {
   // Show RichPartners ad using triggerInterstitialBanner
   const showRichPartnersAd = () => {
     return new Promise((resolve, reject) => {
-      console.log('Attempting to show RichPartners ad...');
+      console.log('=== RichPartners Ad Start ===');
       
-      // Check if controller is ready
-      if (!window.TelegramAdsController) {
-        console.error('TelegramAdsController not initialized');
-        reject(new Error('RichPartners not initialized'));
+      // Check if RichPartners is ready
+      if (!window.RichPartnersReady || !window.TelegramAdsController) {
+        console.error('RichPartners not ready');
+        reject(new Error('RichPartners not ready'));
         return;
       }
       
-      if (typeof window.TelegramAdsController.triggerInterstitialBanner !== 'function') {
-        console.error('triggerInterstitialBanner not available');
-        reject(new Error('RichPartners method not available'));
-        return;
-      }
+      console.log('Calling triggerInterstitialBanner()...');
       
-      console.log('Calling triggerInterstitialBanner(true) for immediate display...');
-      
-      // Use TRUE to display ad immediately after click
-      window.TelegramAdsController.triggerInterstitialBanner(true)
+      // Call exactly as in RichPartners documentation
+      window.TelegramAdsController.triggerInterstitialBanner()
         .then((result) => {
-          console.log('RichPartners ad completed:', result);
+          console.log('=== RichPartners SUCCESS ===', result);
           resolve(result);
         })
         .catch((error) => {
-          console.error('RichPartners ad error:', error);
-          reject(error);
+          console.error('=== RichPartners CATCH ===', error);
+          // Don't reject immediately - the ad might still show
+          // RichPartners sometimes returns error but still displays the ad
+          setTimeout(() => {
+            reject(error);
+          }, 1000);
         });
     });
   };
