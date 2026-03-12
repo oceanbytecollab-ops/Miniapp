@@ -10,6 +10,77 @@ import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+const MIN_WITHDRAWAL_USD = 10; // Minimo prelievo in USD
+
+// Convert raw TON address (0:xxx) to user-friendly format (EQ... or UQ...)
+const toUserFriendlyAddress = (rawAddress, isBounceable = true) => {
+  if (!rawAddress) return '';
+  
+  // If already in user-friendly format, return as is
+  if (rawAddress.startsWith('EQ') || rawAddress.startsWith('UQ')) {
+    return rawAddress;
+  }
+  
+  try {
+    // Parse raw address format "workchain:hex"
+    const parts = rawAddress.split(':');
+    if (parts.length !== 2) return rawAddress;
+    
+    const workchain = parseInt(parts[0]);
+    const hexHash = parts[1];
+    
+    // Convert hex to bytes
+    const hashBytes = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) {
+      hashBytes[i] = parseInt(hexHash.substr(i * 2, 2), 16);
+    }
+    
+    // Build address bytes: tag (1) + workchain (1) + hash (32) = 34 bytes
+    const addressBytes = new Uint8Array(34);
+    
+    // Tag: 0x11 for bounceable, 0x51 for non-bounceable
+    addressBytes[0] = isBounceable ? 0x11 : 0x51;
+    addressBytes[1] = workchain & 0xff;
+    addressBytes.set(hashBytes, 2);
+    
+    // Calculate CRC16
+    const crc = crc16(addressBytes);
+    
+    // Final bytes: address (34) + crc (2) = 36 bytes
+    const finalBytes = new Uint8Array(36);
+    finalBytes.set(addressBytes);
+    finalBytes[34] = (crc >> 8) & 0xff;
+    finalBytes[35] = crc & 0xff;
+    
+    // Base64 URL-safe encoding
+    let base64 = btoa(String.fromCharCode(...finalBytes));
+    base64 = base64.replace(/\+/g, '-').replace(/\//g, '_');
+    
+    return base64;
+  } catch (e) {
+    console.error('Address conversion error:', e);
+    return rawAddress;
+  }
+};
+
+// CRC16 for TON address
+const crc16 = (data) => {
+  const poly = 0x1021;
+  let crc = 0;
+  for (let i = 0; i < data.length; i++) {
+    crc ^= data[i] << 8;
+    for (let j = 0; j < 8; j++) {
+      if (crc & 0x8000) {
+        crc = (crc << 1) ^ poly;
+      } else {
+        crc <<= 1;
+      }
+      crc &= 0xffff;
+    }
+  }
+  return crc;
+};
+
 const TASK_REQUIREMENTS = {
   1: 30,
   2: 50,
@@ -134,17 +205,25 @@ export function EarnPage() {
       return;
     }
 
+    if (amount < MIN_WITHDRAWAL_USD) {
+      toast.error(`Il prelievo minimo è $${MIN_WITHDRAWAL_USD}`);
+      return;
+    }
+
     if (amount > (earnings?.balance || 0)) {
       toast.error('Saldo insufficiente');
       return;
     }
+
+    // Get user-friendly address for the withdrawal
+    const friendlyAddress = toUserFriendlyAddress(wallet.account.address);
 
     setWithdrawing(true);
     try {
       const response = await axios.post(`${API}/withdrawals/request`, {
         user_id: userId,
         telegram_username: telegramUsername,
-        wallet_address: wallet.account.address,
+        wallet_address: friendlyAddress,
         amount_usd: amount
       });
 
@@ -397,6 +476,21 @@ export function EarnPage() {
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
   };
 
+  // Get user-friendly TON address (EQ... or UQ...)
+  const getUserFriendlyAddress = (rawAddress) => {
+    if (!rawAddress) return '';
+    try {
+      // Convert raw address (0:xxx) to user-friendly format (EQ... or UQ...)
+      return toUserFriendlyAddress(rawAddress);
+    } catch (e) {
+      console.log('Address conversion error:', e);
+      return rawAddress; // Fallback to raw if conversion fails
+    }
+  };
+
+  // Get the wallet address in user-friendly format
+  const walletAddress = wallet?.account?.address ? getUserFriendlyAddress(wallet.account.address) : '';
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -459,7 +553,7 @@ export function EarnPage() {
               <div>
                 <p className="text-xs text-muted-foreground">Wallet Connesso</p>
                 <p className="font-mono text-sm text-cyan-400">
-                  {shortenAddress(wallet.account.address)}
+                  {shortenAddress(walletAddress)}
                 </p>
               </div>
               <Button 
@@ -474,7 +568,7 @@ export function EarnPage() {
 
             <Button
               onClick={() => setShowWithdrawModal(true)}
-              disabled={(earnings?.balance || 0) <= 0}
+              disabled={(earnings?.balance || 0) < MIN_WITHDRAWAL_USD}
               className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold"
             >
               <Send className="h-4 w-4 mr-2" />
@@ -741,17 +835,19 @@ export function EarnPage() {
 
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Wallet destinazione</p>
-                  <p className="font-mono text-sm text-cyan-400 bg-black/30 p-2 rounded-lg truncate">
-                    {wallet?.account.address}
+                  <p className="font-mono text-sm text-cyan-400 bg-black/30 p-2 rounded-lg break-all">
+                    {walletAddress}
                   </p>
                 </div>
 
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Importo da prelevare (USD)</p>
+                  <p className="text-xs text-amber-400 mb-2">Minimo: ${MIN_WITHDRAWAL_USD}</p>
                   <Input
                     type="number"
                     step="0.001"
-                    placeholder="0.000"
+                    min={MIN_WITHDRAWAL_USD}
+                    placeholder={`Min. $${MIN_WITHDRAWAL_USD}`}
                     value={withdrawAmount}
                     onChange={(e) => setWithdrawAmount(e.target.value)}
                     className="bg-black/30 border-cyan-500/30"
@@ -769,7 +865,7 @@ export function EarnPage() {
 
                 <Button
                   onClick={handleWithdraw}
-                  disabled={withdrawing || !withdrawAmount}
+                  disabled={withdrawing || !withdrawAmount || parseFloat(withdrawAmount) < MIN_WITHDRAWAL_USD}
                   className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold"
                 >
                   {withdrawing ? (
