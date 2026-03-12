@@ -206,30 +206,25 @@ export function EarnPage() {
     });
   };
 
-  // Show RichPartners ad - try multiple methods
+  // Show RichPartners ad using triggerNativeNotification
   const showRichPartnersAd = () => {
     return new Promise((resolve, reject) => {
-      console.log('=== RichPartners Ad Start ===');
+      console.log('=== RichPartners triggerNativeNotification ===');
       
       if (!window.TelegramAdsController) {
-        console.error('TelegramAdsController not defined');
         reject(new Error('RichPartners not ready'));
         return;
       }
       
-      const controller = window.TelegramAdsController;
-      
-      // Try triggerInterstitialBanner - the main method for interstitial ads
-      console.log('Calling triggerInterstitialBanner()...');
-      
-      controller.triggerInterstitialBanner()
+      // Use triggerNativeNotification(true) for immediate display
+      window.TelegramAdsController.triggerNativeNotification(true)
         .then((result) => {
-          console.log('=== RichPartners SUCCESS ===', result);
+          console.log('RichPartners ad SUCCESS:', result);
           resolve(result);
         })
-        .catch((err) => {
-          console.error('=== RichPartners ERROR ===', err);
-          reject(err);
+        .catch((error) => {
+          console.log('RichPartners ad CATCH:', error);
+          reject(error);
         });
     });
   };
@@ -266,36 +261,39 @@ export function EarnPage() {
     setWatchingAd(true);
     
     try {
-      // Try to show the ad with a timeout
-      // RichPartners needs more time, Monetag is faster
-      const timeoutMs = taskConfig.provider === 'richpartners' ? 10000 : 3000;
-      
-      const adPromise = new Promise(async (resolve, reject) => {
+      // For RichPartners, don't use timeout - wait for the ad to complete naturally
+      if (taskConfig.provider === 'richpartners') {
         try {
-          if (taskConfig.provider === 'monetag') {
-            await showMonetagAd();
-          } else if (taskConfig.provider === 'richpartners') {
-            await showRichPartnersAd();
-          }
-          resolve();
-        } catch (e) {
-          reject(e);
+          await showRichPartnersAd();
+          toast.success('Annuncio completato!');
+        } catch (adError) {
+          console.log('RichPartners failed:', adError);
+          toast.info('Caricamento annuncio alternativo...');
+          await simulateAd();
         }
-      });
-      
-      // Set timeout for the ad to complete
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Ad timeout')), timeoutMs);
-      });
-      
-      try {
-        await Promise.race([adPromise, timeoutPromise]);
-        toast.success('Annuncio completato!');
-      } catch (adError) {
-        console.log('Ad provider failed or timed out, using fallback:', adError.message);
-        // Show a brief notification about fallback
-        toast.info('Caricamento annuncio alternativo...');
-        await simulateAd();
+      } else {
+        // For Monetag, use timeout
+        const adPromise = new Promise(async (resolve, reject) => {
+          try {
+            await showMonetagAd();
+            resolve();
+          } catch (e) {
+            reject(e);
+          }
+        });
+        
+        const timeoutPromise = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error('Ad timeout')), 3000);
+        });
+        
+        try {
+          await Promise.race([adPromise, timeoutPromise]);
+          toast.success('Annuncio completato!');
+        } catch (adError) {
+          console.log('Monetag failed or timed out:', adError.message);
+          toast.info('Caricamento annuncio alternativo...');
+          await simulateAd();
+        }
       }
       
       const response = await axios.post(`${API}/earnings/watch-ad`, {
