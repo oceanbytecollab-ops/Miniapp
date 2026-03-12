@@ -206,33 +206,30 @@ export function EarnPage() {
     });
   };
 
-  // Show RichPartners ad using triggerInterstitialBanner
+  // Show RichPartners ad - try multiple methods
   const showRichPartnersAd = () => {
     return new Promise((resolve, reject) => {
       console.log('=== RichPartners Ad Start ===');
       
-      // Check if RichPartners is ready
-      if (!window.RichPartnersReady || !window.TelegramAdsController) {
-        console.error('RichPartners not ready');
+      if (!window.TelegramAdsController) {
+        console.error('TelegramAdsController not defined');
         reject(new Error('RichPartners not ready'));
         return;
       }
       
+      const controller = window.TelegramAdsController;
+      
+      // Try triggerInterstitialBanner - the main method for interstitial ads
       console.log('Calling triggerInterstitialBanner()...');
       
-      // Call exactly as in RichPartners documentation
-      window.TelegramAdsController.triggerInterstitialBanner()
+      controller.triggerInterstitialBanner()
         .then((result) => {
           console.log('=== RichPartners SUCCESS ===', result);
           resolve(result);
         })
-        .catch((error) => {
-          console.error('=== RichPartners CATCH ===', error);
-          // Don't reject immediately - the ad might still show
-          // RichPartners sometimes returns error but still displays the ad
-          setTimeout(() => {
-            reject(error);
-          }, 1000);
+        .catch((err) => {
+          console.error('=== RichPartners ERROR ===', err);
+          reject(err);
         });
     });
   };
