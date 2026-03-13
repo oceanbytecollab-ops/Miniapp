@@ -4,13 +4,14 @@ import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock, 
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { useTelegram } from '../contexts/TelegramContext';
+import { useApp } from '../contexts/AppContext';
 import { useTonConnectUI, useTonWallet } from '@tonconnect/ui-react';
 import { toast } from 'sonner';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-const MIN_WITHDRAWAL_USD = 10; // Minimo prelievo in USD
+const MIN_WITHDRAWAL_USD = 10;
 
 // Convert raw TON address (0:xxx) to user-friendly format (EQ... or UQ...)
 const toUserFriendlyAddress = (rawAddress, isBounceable = true) => {
@@ -91,7 +92,7 @@ const TASK_REQUIREMENTS = {
 
 const TASK_CONFIG = {
   1: { provider: 'monetag', available: true },
-  2: { provider: 'richpartners', available: true },
+  2: { provider: 'monetag', available: true },
   3: { provider: 'onclicka', available: true },
   4: { provider: 'coming_soon', available: false },
   5: { provider: 'coming_soon', available: false }
@@ -285,28 +286,6 @@ export function EarnPage() {
     });
   };
 
-  // Show RichPartners ad using triggerInterstitialVideo
-  const showRichPartnersAd = () => {
-    return new Promise((resolve, reject) => {
-      if (!window.richadsController) {
-        console.error('RichAds controller not ready');
-        reject(new Error('RichAds not ready'));
-        return;
-      }
-      
-      console.log('RichAds: Calling triggerInterstitialVideo()...');
-      window.richadsController.triggerInterstitialVideo()
-        .then((result) => {
-          console.log('RichAds ad completed:', result);
-          resolve(result);
-        })
-        .catch((error) => {
-          console.log('RichAds ad error:', error);
-          reject(error);
-        });
-    });
-  };
-
   // Show OnClicka TMA Rewarded Video ad
   const showOnClickaAd = () => {
     return new Promise(async (resolve, reject) => {
@@ -377,28 +356,18 @@ export function EarnPage() {
     
     try {
       // Handle different ad providers
-      if (taskConfig.provider === 'richpartners') {
-        // RichPartners - wait for ad to complete naturally
-        try {
-          await showRichPartnersAd();
-          toast.success('Annuncio completato!');
-        } catch (adError) {
-          console.log('RichPartners failed:', adError);
-          toast.info('Caricamento annuncio alternativo...');
-          await simulateAd();
-        }
-      } else if (taskConfig.provider === 'onclicka') {
+      if (taskConfig.provider === 'onclicka') {
         // OnClicka TMA Rewarded Video
         try {
           await showOnClickaAd();
-          toast.success('Video completato!');
+          toast.success(t('videoCompleted'));
         } catch (adError) {
           console.log('OnClicka failed:', adError);
-          toast.info('Caricamento annuncio alternativo...');
+          toast.info(t('loadingAlt'));
           await simulateAd();
         }
       } else {
-        // Monetag - use timeout
+        // Monetag - use timeout (Task 1 and Task 2)
         const adPromise = new Promise(async (resolve, reject) => {
           try {
             await showMonetagAd();
@@ -414,10 +383,10 @@ export function EarnPage() {
         
         try {
           await Promise.race([adPromise, timeoutPromise]);
-          toast.success('Annuncio completato!');
+          toast.success(t('adCompleted'));
         } catch (adError) {
           console.log('Monetag failed or timed out:', adError.message);
-          toast.info('Caricamento annuncio alternativo...');
+          toast.info(t('loadingAlt'));
           await simulateAd();
         }
       }

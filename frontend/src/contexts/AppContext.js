@@ -99,6 +99,53 @@ const translations = {
     // Navigation
     home: 'Home',
     pronostics: 'Pronostici',
+    earn: 'Guadagna',
+    
+    // Earn Page
+    yourBalance: 'Il Tuo Saldo',
+    adsWatched: 'annunci guardati in totale',
+    tonWallet: 'TON Wallet',
+    connectWallet: 'Connetti Wallet TON',
+    walletConnected: 'Wallet Connesso',
+    disconnect: 'Disconnetti',
+    requestWithdraw: 'Richiedi Prelievo',
+    earnInfo: 'Guarda annunci e guadagna',
+    perVideoCompleted: 'per ogni video completato!',
+    dailyTaskReset: 'Reset Task Giornaliero',
+    availableTasks: 'Task Disponibili',
+    watchAds: 'Guarda',
+    ads: 'annunci',
+    reward: 'Ricompensa',
+    progress: 'Progresso',
+    watchAdBtn: 'Guarda Annuncio',
+    watching: 'Guardando...',
+    wait: 'Attendi',
+    comingSoon: 'Coming Soon',
+    taskLocked: 'Questa task sarà disponibile presto',
+    completed: 'Completata',
+    withdrawModal: 'Richiesta Prelievo',
+    availableBalance: 'Saldo Disponibile',
+    destinationWallet: 'Wallet destinazione',
+    amountToWithdraw: 'Importo da prelevare (USD)',
+    minimum: 'Minimo',
+    conversionRate: 'Tasso di conversione',
+    sendingRequest: 'Invio richiesta...',
+    sendRequest: 'Invia Richiesta',
+    withdrawalHistory: 'Storico Prelievi',
+    noWithdrawals: 'Nessun prelievo effettuato',
+    pending: 'In attesa',
+    approved: 'Approvato',
+    rejected: 'Rifiutato',
+    adCompleted: 'Annuncio completato!',
+    videoCompleted: 'Video completato!',
+    loadingAlt: 'Caricamento annuncio alternativo...',
+    taskNotAvailable: 'Questa task sarà disponibile presto!',
+    waitBeforeNext: 'Aspetta qualche secondo prima di guardare un altro annuncio',
+    errorWatching: 'Errore durante la visione dell\'annuncio',
+    connectWalletFirst: 'Connetti prima il tuo wallet TON',
+    enterValidAmount: 'Inserisci un importo valido',
+    minWithdrawal: 'Il prelievo minimo è',
+    insufficientBalance: 'Saldo insufficiente',
     
     // General
     loading: 'Caricamento...',
@@ -201,6 +248,53 @@ const translations = {
     // Navigation
     home: 'Home',
     pronostics: 'Predictions',
+    earn: 'Earn',
+    
+    // Earn Page
+    yourBalance: 'Your Balance',
+    adsWatched: 'ads watched in total',
+    tonWallet: 'TON Wallet',
+    connectWallet: 'Connect TON Wallet',
+    walletConnected: 'Wallet Connected',
+    disconnect: 'Disconnect',
+    requestWithdraw: 'Request Withdrawal',
+    earnInfo: 'Watch ads and earn',
+    perVideoCompleted: 'per completed video!',
+    dailyTaskReset: 'Daily Task Reset',
+    availableTasks: 'Available Tasks',
+    watchAds: 'Watch',
+    ads: 'ads',
+    reward: 'Reward',
+    progress: 'Progress',
+    watchAdBtn: 'Watch Ad',
+    watching: 'Watching...',
+    wait: 'Wait',
+    comingSoon: 'Coming Soon',
+    taskLocked: 'This task will be available soon',
+    completed: 'Completed',
+    withdrawModal: 'Withdrawal Request',
+    availableBalance: 'Available Balance',
+    destinationWallet: 'Destination wallet',
+    amountToWithdraw: 'Amount to withdraw (USD)',
+    minimum: 'Minimum',
+    conversionRate: 'Conversion rate',
+    sendingRequest: 'Sending request...',
+    sendRequest: 'Send Request',
+    withdrawalHistory: 'Withdrawal History',
+    noWithdrawals: 'No withdrawals yet',
+    pending: 'Pending',
+    approved: 'Approved',
+    rejected: 'Rejected',
+    adCompleted: 'Ad completed!',
+    videoCompleted: 'Video completed!',
+    loadingAlt: 'Loading alternative ad...',
+    taskNotAvailable: 'This task will be available soon!',
+    waitBeforeNext: 'Please wait a few seconds before watching another ad',
+    errorWatching: 'Error while watching the ad',
+    connectWalletFirst: 'Connect your TON wallet first',
+    enterValidAmount: 'Enter a valid amount',
+    minWithdrawal: 'Minimum withdrawal is',
+    insufficientBalance: 'Insufficient balance',
     
     // General
     loading: 'Loading...',
@@ -219,12 +313,12 @@ export function AppProvider({ children }) {
     return 'dark';
   });
 
-  // Language state
+  // Language state - default to 'en', will be set based on IP detection
   const [language, setLanguage] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('language') || 'it';
+      return localStorage.getItem('language') || 'en'; // Default to English
     }
-    return 'it';
+    return 'en';
   });
 
   // Admin auth
@@ -235,6 +329,34 @@ export function AppProvider({ children }) {
 
   // Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Detect language from IP on first load
+  useEffect(() => {
+    const detectLanguage = async () => {
+      // Only detect if no language is saved
+      if (localStorage.getItem('language')) return;
+      
+      try {
+        // Use free IP geolocation API
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        
+        // Check if country is Italy
+        if (data.country_code === 'IT' || data.country === 'Italy') {
+          setLanguage('it');
+          localStorage.setItem('language', 'it');
+        } else {
+          setLanguage('en');
+          localStorage.setItem('language', 'en');
+        }
+      } catch (error) {
+        console.log('Could not detect location, defaulting to English');
+        setLanguage('en');
+      }
+    };
+    
+    detectLanguage();
+  }, []);
 
   // Apply theme to document
   useEffect(() => {
