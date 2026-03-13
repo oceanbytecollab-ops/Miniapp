@@ -1,9 +1,11 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useApp } from '../contexts/AppContext';
 
 export function BottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useApp();
 
   // Don't show on admin pages
   if (location.pathname.startsWith('/admin')) {
@@ -18,7 +20,7 @@ export function BottomNav() {
     {
       id: 'home',
       path: '/',
-      label: 'HOME',
+      label: t('home').toUpperCase(),
       icon: 'https://customer-assets.emergentagent.com/job_c7081c75-67ad-442e-a822-285eeab77103/artifacts/2krrc2fp_IMG_1775.png',
       bgGradient: 'linear-gradient(180deg, #1e90ff 0%, #0066cc 50%, #003d7a 100%)',
       rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)',
@@ -28,7 +30,7 @@ export function BottomNav() {
     {
       id: 'pronostics',
       path: '/pronostics',
-      label: 'PRONOSTICI',
+      label: t('pronostics').toUpperCase(),
       icon: 'https://customer-assets.emergentagent.com/job_c7081c75-67ad-442e-a822-285eeab77103/artifacts/68mns9xk_IMG_1777.png',
       bgGradient: 'linear-gradient(180deg, #228B22 0%, #166534 50%, #14532d 100%)',
       rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.1) 0%, transparent 70%)',
@@ -38,7 +40,7 @@ export function BottomNav() {
     {
       id: 'earn',
       path: '/earn',
-      label: 'GUADAGNA',
+      label: t('earn').toUpperCase(),
       icon: 'https://static.prod-images.emergentagent.com/jobs/c7081c75-67ad-442e-a822-285eeab77103/images/37848f88c23612fa4545860c25c18204bfd20ffeb53ece014bec988b1c59c3a8.png',
       bgGradient: 'linear-gradient(180deg, #9333ea 0%, #7c3aed 50%, #5b21b6 100%)',
       rayPattern: 'radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)',

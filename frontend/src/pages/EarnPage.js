@@ -102,6 +102,7 @@ const TASK_CONFIG = {
 
 export function EarnPage() {
   const { user } = useTelegram();
+  const { t } = useApp();
   const [tonConnectUI] = useTonConnectUI();
   const wallet = useTonWallet();
   const [earnings, setEarnings] = useState(null);
@@ -485,7 +486,7 @@ export function EarnPage() {
           boxShadow: '0 10px 40px rgba(102, 126, 234, 0.3)'
         }}
       >
-        <p className="text-white/80 text-sm mb-1">Il Tuo Saldo</p>
+        <p className="text-white/80 text-sm mb-1">{t('yourBalance')}</p>
         <div className="flex items-center justify-center gap-2">
           <DollarSign className="h-8 w-8 text-yellow-300" />
           <span className="text-4xl font-black text-white">
@@ -496,7 +497,7 @@ export function EarnPage() {
           ≈ {((earnings?.balance || 0) / tonRate).toFixed(6)} TON
         </p>
         <p className="text-white/60 text-xs">
-          {earnings?.total_ads_watched || 0} annunci guardati in totale
+          {earnings?.total_ads_watched || 0} {t('adsWatched')}
         </p>
       </motion.div>
 
@@ -513,14 +514,14 @@ export function EarnPage() {
       >
         <div className="flex items-center gap-2 mb-3">
           <Wallet className="h-5 w-5 text-cyan-400" />
-          <h3 className="font-bold text-sm">TON Wallet</h3>
+          <h3 className="font-bold text-sm">{t('tonWallet')}</h3>
         </div>
 
         {wallet ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg">
               <div>
-                <p className="text-xs text-muted-foreground">Wallet Connesso</p>
+                <p className="text-xs text-muted-foreground">{t('walletConnected')}</p>
                 <p className="font-mono text-sm text-cyan-400">
                   {shortenAddress(walletAddress)}
                 </p>
@@ -531,7 +532,7 @@ export function EarnPage() {
                 onClick={handleDisconnectWallet}
                 className="text-red-400 hover:text-red-300"
               >
-                Disconnetti
+                {t('disconnect')}
               </Button>
             </div>
 
@@ -541,7 +542,7 @@ export function EarnPage() {
               className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold"
             >
               <Send className="h-4 w-4 mr-2" />
-              Richiedi Prelievo
+              {t('requestWithdraw')}
             </Button>
           </div>
         ) : (
@@ -550,7 +551,7 @@ export function EarnPage() {
             className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold"
           >
             <Wallet className="h-4 w-4 mr-2" />
-            Connetti Wallet TON
+            {t('connectWallet')}
           </Button>
         )}
       </motion.div>
@@ -565,7 +566,7 @@ export function EarnPage() {
         >
           <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
             <ArrowRightLeft className="h-4 w-4 text-amber-400" />
-            Richieste di Prelievo
+            {t('withdrawalHistory')}
           </h3>
           <div className="space-y-2 max-h-32 overflow-y-auto">
             {withdrawals.slice(0, 3).map((w) => (
@@ -580,9 +581,9 @@ export function EarnPage() {
                   w.status === 'rejected' ? 'bg-red-500/20 text-red-400' :
                   'bg-amber-500/20 text-amber-400'
                 }`}>
-                  {w.status === 'pending' ? 'In attesa' :
-                   w.status === 'approved' ? 'Approvato' :
-                   w.status === 'completed' ? 'Completato' : 'Rifiutato'}
+                  {w.status === 'pending' ? t('pending') :
+                   w.status === 'approved' ? t('approved') :
+                   w.status === 'completed' ? t('completed') : t('rejected')}
                 </span>
               </div>
             ))}
@@ -594,7 +595,7 @@ export function EarnPage() {
       <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
         <Gift className="h-5 w-5 text-amber-500 flex-shrink-0" />
         <p className="text-xs text-amber-200">
-          Guarda annunci e guadagna <span className="font-bold text-amber-400">$0.003</span> per ogni video completato!
+          {t('earnInfo')} <span className="font-bold text-amber-400">$0.003</span> {t('perVideoCompleted')}
         </p>
       </div>
 
@@ -602,12 +603,12 @@ export function EarnPage() {
       <div className="flex items-center justify-between p-3 rounded-xl bg-purple-500/10 border border-purple-500/30">
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-purple-400" />
-          <span className="text-xs text-purple-200">Reset Task Giornaliero</span>
+          <span className="text-xs text-purple-200">{t('dailyTaskReset')}</span>
         </div>
         <span className="text-xs font-bold text-purple-400">
           {nextResetHours > 0 
             ? `${Math.floor(nextResetHours)}h ${Math.round((nextResetHours % 1) * 60)}m`
-            : 'Reset imminente!'
+            : 'Reset!'
           }
         </span>
       </div>
@@ -616,7 +617,7 @@ export function EarnPage() {
       <div className="space-y-3">
         <h2 className="text-lg font-bold flex items-center gap-2">
           <TrendingUp className="h-5 w-5 text-primary" />
-          Task Disponibili
+          {t('availableTasks')}
         </h2>
 
         {[1, 2, 3, 4, 5].map((taskNum) => {
@@ -672,17 +673,17 @@ export function EarnPage() {
                       <h3 className="font-bold text-sm">Task {taskNum}</h3>
                       <p className="text-xs text-muted-foreground">
                         {status === 'completed' 
-                          ? '✅ Completata!' 
+                          ? `✅ ${t('completed')}!` 
                           : status === 'coming_soon'
-                            ? '🕐 Coming Soon'
-                            : `Guarda ${required} annunci`
+                            ? `🕐 ${t('comingSoon')}`
+                            : `${t('watchAds')} ${required} ${t('ads')}`
                         }
                       </p>
                     </div>
                   </div>
                   
                   <div className="text-right">
-                    <p className="text-xs text-muted-foreground">Ricompensa</p>
+                    <p className="text-xs text-muted-foreground">{t('reward')}</p>
                     <p className="font-bold text-amber-400">$0.003/ad</p>
                   </div>
                 </div>
@@ -690,8 +691,8 @@ export function EarnPage() {
                 {status !== 'coming_soon' && (
                   <div className="mb-3">
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-muted-foreground">Progresso</span>
-                      <span className="font-medium">{progress} / {required} ads</span>
+                      <span className="text-muted-foreground">{t('progress')}</span>
+                      <span className="font-medium">{progress} / {required} {t('ads')}</span>
                     </div>
                     <div className="h-2 bg-black/30 rounded-full overflow-hidden">
                       <motion.div
@@ -718,14 +719,14 @@ export function EarnPage() {
                     {watchingAd ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Guardando...
+                        {t('watching')}
                       </>
                     ) : cooldown > 0 ? (
-                      <>Attendi {cooldown}s</>
+                      <>{t('wait')} {cooldown}s</>
                     ) : (
                       <>
                         <Play className="h-4 w-4 mr-2" />
-                        Guarda Annuncio
+                        {t('watchAdBtn')}
                       </>
                     )}
                   </Button>
@@ -733,36 +734,20 @@ export function EarnPage() {
 
                 {status === 'completed' && (
                   <div className="text-center py-2 text-green-400 font-medium text-sm">
-                    ✓ Task Completata - ${(required * 0.003).toFixed(3)} guadagnati!
+                    ✓ {t('completed')} - ${(required * 0.003).toFixed(3)} earned!
                   </div>
                 )}
 
                 {status === 'coming_soon' && (
                   <div className="text-center py-3 text-gray-400 font-medium text-sm flex items-center justify-center gap-2">
                     <Clock className="h-4 w-4" />
-                    Coming Soon - Disponibile presto!
+                    {t('comingSoon')}
                   </div>
                 )}
               </div>
             </motion.div>
           );
         })}
-      </div>
-
-      {/* Total Potential Earnings */}
-      <div className="rounded-xl p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground">Guadagno Totale Potenziale</p>
-            <p className="text-lg font-bold text-amber-400">
-              ${((30 + 50 + 30 + 50 + 30) * 0.003).toFixed(3)}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">Annunci Totali</p>
-            <p className="text-lg font-bold">{30 + 50 + 30 + 50 + 30}</p>
-          </div>
-        </div>
       </div>
 
       {/* Withdraw Modal */}
@@ -789,7 +774,7 @@ export function EarnPage() {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold flex items-center gap-2">
                   <Send className="h-5 w-5 text-cyan-400" />
-                  Richiedi Prelievo
+                  {t('withdrawModal')}
                 </h3>
                 <button onClick={() => setShowWithdrawModal(false)}>
                   <X className="h-5 w-5 text-gray-400 hover:text-white" />
@@ -798,20 +783,20 @@ export function EarnPage() {
 
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">Saldo disponibile</p>
+                  <p className="text-xs text-muted-foreground mb-1">{t('availableBalance')}</p>
                   <p className="text-2xl font-bold text-green-400">${earnings?.balance?.toFixed(3) || '0.000'}</p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">Wallet destinazione</p>
+                  <p className="text-xs text-muted-foreground mb-1">{t('destinationWallet')}</p>
                   <p className="font-mono text-sm text-cyan-400 bg-black/30 p-2 rounded-lg break-all">
                     {walletAddress}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">Importo da prelevare (USD)</p>
-                  <p className="text-xs text-amber-400 mb-2">Minimo: ${MIN_WITHDRAWAL_USD}</p>
+                  <p className="text-xs text-muted-foreground mb-1">{t('amountToWithdraw')}</p>
+                  <p className="text-xs text-amber-400 mb-2">{t('minimum')}: ${MIN_WITHDRAWAL_USD}</p>
                   <Input
                     type="number"
                     step="0.001"
@@ -829,7 +814,7 @@ export function EarnPage() {
                 </div>
 
                 <div className="text-xs text-amber-400 bg-amber-500/10 p-2 rounded-lg">
-                  Tasso di conversione: 1 TON = ${tonRate.toFixed(2)} USD
+                  {t('conversionRate')}: 1 TON = ${tonRate.toFixed(2)} USD
                 </div>
 
                 <Button
@@ -840,12 +825,12 @@ export function EarnPage() {
                   {withdrawing ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Invio richiesta...
+                      {t('sendingRequest')}
                     </>
                   ) : (
                     <>
                       <Send className="h-4 w-4 mr-2" />
-                      Conferma Prelievo
+                      {t('sendRequest')}
                     </>
                   )}
                 </Button>
