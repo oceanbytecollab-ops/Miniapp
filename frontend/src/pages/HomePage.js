@@ -50,9 +50,21 @@ const bookmakers = [
   },
 ];
 
+// Generate or retrieve a unique session ID for users not in Telegram
+const getOrCreateSessionId = () => {
+  const STORAGE_KEY = 'tennis_app_session_id';
+  let sessionId = localStorage.getItem(STORAGE_KEY);
+  if (!sessionId) {
+    // Generate a UUID v4
+    sessionId = 'session_' + crypto.randomUUID();
+    localStorage.setItem(STORAGE_KEY, sessionId);
+  }
+  return sessionId;
+};
+
 export function HomePage() {
   const { t } = useApp();
-  const { user } = useTelegram();
+  const { telegramUser } = useTelegram();
   const [tournaments, setTournaments] = useState([]);
   const [userBalance, setUserBalance] = useState(0);
   const [bettingStats, setBettingStats] = useState({
@@ -66,7 +78,8 @@ export function HomePage() {
     chart_data: []
   });
 
-  const userId = user?.id?.toString() || 'anonymous';
+  // Use Telegram user ID if available, otherwise use a unique session ID
+  const userId = telegramUser?.telegram_id || getOrCreateSessionId();
 
   useEffect(() => {
     fetchAndEnsureTournaments();

@@ -100,8 +100,20 @@ const TASK_CONFIG = {
 
 // TON rate will be fetched from API
 
+// Generate or retrieve a unique session ID for users not in Telegram
+const getOrCreateSessionId = () => {
+  const STORAGE_KEY = 'tennis_app_session_id';
+  let sessionId = localStorage.getItem(STORAGE_KEY);
+  if (!sessionId) {
+    // Generate a UUID v4
+    sessionId = 'session_' + crypto.randomUUID();
+    localStorage.setItem(STORAGE_KEY, sessionId);
+  }
+  return sessionId;
+};
+
 export function EarnPage() {
-  const { user } = useTelegram();
+  const { telegramUser } = useTelegram();
   const { t } = useApp();
   const [tonConnectUI] = useTonConnectUI();
   const wallet = useTonWallet();
@@ -116,8 +128,9 @@ export function EarnPage() {
   const [tonRate, setTonRate] = useState(5.50); // Default fallback
   const [nextResetHours, setNextResetHours] = useState(24);
 
-  const userId = user?.id?.toString() || 'anonymous';
-  const telegramUsername = user?.username || '';
+  // Use Telegram user ID if available, otherwise use a unique session ID
+  const userId = telegramUser?.telegram_id || getOrCreateSessionId();
+  const telegramUsername = telegramUser?.username || '';
 
   // Fetch TON rate from API
   const fetchTonRate = useCallback(async () => {

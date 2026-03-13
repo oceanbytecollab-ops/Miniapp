@@ -844,6 +844,8 @@ async def get_user_earnings(user_id: str):
         if earnings.get('last_ad_watched'):
             earnings['last_ad_watched'] = earnings['last_ad_watched'].isoformat()
         await db.earnings.insert_one(earnings)
+        # Remove MongoDB _id from the response (insert_one mutates the dict)
+        earnings.pop('_id', None)
     else:
         # Check if tasks need to be reset (24h passed)
         earnings = await check_and_reset_tasks(earnings, user_id)
