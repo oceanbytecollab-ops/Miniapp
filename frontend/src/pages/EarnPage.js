@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock, Wallet, Send, X, ArrowRightLeft, Users, Copy, Share2 } from 'lucide-react';
+import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock, Wallet, Send, X, ArrowRightLeft, Users, Copy, Share2, Trophy } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { useTelegram } from '../contexts/TelegramContext';
@@ -131,6 +131,7 @@ export function EarnPage() {
   // Referral states
   const [referralCode, setReferralCode] = useState('');
   const [referralStats, setReferralStats] = useState(null);
+  const [referralLeaderboard, setReferralLeaderboard] = useState([]);
 
   // Use Telegram user ID if available, otherwise use a unique session ID
   const userId = telegramUser?.telegram_id || getOrCreateSessionId();
@@ -190,6 +191,16 @@ export function EarnPage() {
     }
   }, [userId]);
 
+  // Fetch referral leaderboard
+  const fetchReferralLeaderboard = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API}/referral/leaderboard`);
+      setReferralLeaderboard(response.data || []);
+    } catch (error) {
+      console.error('Error fetching referral leaderboard:', error);
+    }
+  }, []);
+
   // Copy referral link to clipboard
   const copyReferralLink = () => {
     if (referralLink) {
@@ -221,11 +232,12 @@ export function EarnPage() {
     fetchEarnings();
     fetchWithdrawals();
     fetchReferralStats();
+    fetchReferralLeaderboard();
     
     // Refresh TON rate every 60 seconds
     const rateInterval = setInterval(fetchTonRate, 60000);
     return () => clearInterval(rateInterval);
-  }, [fetchTonRate, fetchEarnings, fetchWithdrawals, fetchReferralStats]);
+  }, [fetchTonRate, fetchEarnings, fetchWithdrawals, fetchReferralStats, fetchReferralLeaderboard]);
 
   // Cooldown timer
   useEffect(() => {
@@ -572,9 +584,41 @@ export function EarnPage() {
           border: '1px solid rgba(0, 136, 204, 0.3)'
         }}
       >
-        <div className="flex items-center gap-2 mb-3">
-          <Wallet className="h-5 w-5 text-cyan-400" />
-          <h3 className="font-bold text-sm">{t('tonWallet')}</h3>
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-cyan-400" />
+            <h3 className="font-bold text-sm">{t('tonWallet')}</h3>
+          </div>
+          <span className="text-xs text-cyan-300 bg-cyan-500/20 px-2 py-1 rounded-full">
+            Min. ${MIN_WITHDRAWAL_USD}
+          </span>
+        </div>
+
+        {/* Progress to minimum withdrawal */}
+        <div className="mb-3">
+          <div className="flex justify-between text-xs mb-1">
+            <span className="text-muted-foreground">{t('progressToWithdraw') || 'Progresso prelievo'}</span>
+            <span className={`font-medium ${(earnings?.balance || 0) >= MIN_WITHDRAWAL_USD ? 'text-green-400' : 'text-cyan-400'}`}>
+              ${(earnings?.balance || 0).toFixed(2)} / ${MIN_WITHDRAWAL_USD}
+            </span>
+          </div>
+          <div className="h-2 bg-black/30 rounded-full overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(((earnings?.balance || 0) / MIN_WITHDRAWAL_USD) * 100, 100)}%` }}
+              transition={{ duration: 0.5 }}
+              className={`h-full rounded-full ${
+                (earnings?.balance || 0) >= MIN_WITHDRAWAL_USD 
+                  ? 'bg-gradient-to-r from-green-500 to-emerald-400' 
+                  : 'bg-gradient-to-r from-cyan-500 to-blue-500'
+              }`}
+            />
+          </div>
+          {(earnings?.balance || 0) < MIN_WITHDRAWAL_USD && (
+            <p className="text-[10px] text-muted-foreground mt-1 text-center">
+              {t('needMore') || 'Ti mancano'} ${(MIN_WITHDRAWAL_USD - (earnings?.balance || 0)).toFixed(2)} {t('toWithdraw') || 'per prelevare'}
+            </p>
+          )}
         </div>
 
         {wallet ? (
@@ -599,10 +643,17 @@ export function EarnPage() {
             <Button
               onClick={() => setShowWithdrawModal(true)}
               disabled={(earnings?.balance || 0) < MIN_WITHDRAWAL_USD}
-              className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold"
+              className={`w-full text-white font-bold ${
+                (earnings?.balance || 0) >= MIN_WITHDRAWAL_USD
+                  ? 'bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600'
+                  : 'bg-gradient-to-r from-cyan-500 to-blue-600 opacity-50 cursor-not-allowed'
+              }`}
             >
               <Send className="h-4 w-4 mr-2" />
-              {t('requestWithdraw')}
+              {(earnings?.balance || 0) >= MIN_WITHDRAWAL_USD 
+                ? (t('requestWithdraw') || 'Richiedi Prelievo')
+                : (t('reachMinimum') || `Raggiungi $${MIN_WITHDRAWAL_USD} per prelevare`)
+              }
             </Button>
           </div>
         ) : (
@@ -748,6 +799,49 @@ export function EarnPage() {
           </div>
         )}
       </motion.div>
+
+      {/* Referral Leaderboard */}
+      {referralLeaderboard.length > 0 && (
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.25 }}
+          className="rounded-xl p-4 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20"
+        >
+          <div className="flex items-center gap-2 mb-3">
+            <Trophy className="h-5 w-5 text-amber-400" />
+            <h3 className="font-bold text-sm">{t('topReferrers') || 'Top Referrer'}</h3>
+          </div>
+          <div className="space-y-2">
+            {referralLeaderboard.slice(0, 5).map((user, index) => (
+              <div 
+                key={user.user_id} 
+                className={`flex items-center justify-between p-2 rounded-lg ${
+                  user.user_id === userId ? 'bg-amber-500/20 border border-amber-500/30' : 'bg-black/20'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                    index === 0 ? 'bg-amber-500 text-black' :
+                    index === 1 ? 'bg-gray-400 text-black' :
+                    index === 2 ? 'bg-amber-700 text-white' :
+                    'bg-gray-600 text-white'
+                  }`}>
+                    {index + 1}
+                  </span>
+                  <span className="text-xs font-mono truncate max-w-[100px]">
+                    {user.user_id === userId ? (t('you') || 'Tu') : `${user.user_id.slice(0, 8)}...`}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs font-bold text-amber-400">{user.referral_count} {t('invited') || 'invitati'}</p>
+                  <p className="text-[10px] text-muted-foreground">${(user.referral_earnings || 0).toFixed(3)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       {/* Tasks */}
       <div className="space-y-3">

@@ -158,6 +158,12 @@ const translations = {
     enterCode: 'Inserisci codice',
     apply: 'Applica',
     referralApplied: 'Codice referral già applicato',
+    topReferrers: 'Top Referrer',
+    you: 'Tu',
+    progressToWithdraw: 'Progresso prelievo',
+    needMore: 'Ti mancano',
+    toWithdraw: 'per prelevare',
+    reachMinimum: 'Raggiungi $10 per prelevare',
     
     // General
     loading: 'Caricamento...',
@@ -319,6 +325,12 @@ const translations = {
     enterCode: 'Enter code',
     apply: 'Apply',
     referralApplied: 'Referral code already applied',
+    topReferrers: 'Top Referrers',
+    you: 'You',
+    progressToWithdraw: 'Progress to withdraw',
+    needMore: 'You need',
+    toWithdraw: 'more to withdraw',
+    reachMinimum: 'Reach $10 to withdraw',
     
     // General
     loading: 'Loading...',
