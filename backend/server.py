@@ -1265,7 +1265,7 @@ async def get_ton_rate():
 
 # ==================== TELEGRAM BOT WEBHOOK ====================
 
-WEBAPP_URL = os.environ.get('APP_URL', 'https://ton-predict-ads.preview.emergentagent.com')
+WEBAPP_URL = os.environ.get('APP_URL', 'https://prediction-hub-90.emergent.host')
 
 WELCOME_MESSAGE = """🎾 Benvenuto nel mondo dei pronostici di tennis!
 
