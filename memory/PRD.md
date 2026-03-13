@@ -25,10 +25,11 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
   - **File modificati**: `EarnPage.js`, `HomePage.js`, `server.py`
   - **Testato**: 100% test passati (10/10 backend, UI verificata)
 - ✅ **Fix MongoDB ObjectId Serialization** - Aggiunto `earnings.pop('_id', None)` in server.py
-- ✅ **Telegram Bot Welcome Message** - Aggiunto bot che risponde a /start con messaggio di benvenuto
+- ✅ **Telegram Bot Welcome Message** - Bot risponde a /start con messaggio di benvenuto
   - Messaggio personalizzato con info sui pronostici e guadagni
   - Pulsante inline per aprire la Mini App direttamente
-  - File: `backend/telegram_bot.py`
+  - **Webhook integrato in server.py** - soluzione permanente, nessun processo separato
+  - Endpoints: `/api/telegram/webhook`, `/api/telegram/setup-webhook`, `/api/telegram/webhook-info`
 
 ### 11/03/2026 - Fix Ads & TON Live Price & Reset Automatico
 - ✅ **Prezzo TON Live** - Integrazione CryptoCompare API per prezzo real-time (era hardcoded a $5.50)

@@ -1119,6 +1119,136 @@ async def get_ton_rate():
     
     return {"rate": TON_USD_RATE_FALLBACK, "currency": "USD", "source": "fallback"}
 
+# ==================== TELEGRAM BOT WEBHOOK ====================
+
+WEBAPP_URL = os.environ.get('APP_URL', 'https://ton-predict-ads.preview.emergentagent.com')
+
+WELCOME_MESSAGE = """🎾 Benvenuto nel mondo dei pronostici di tennis!
+
+Ogni giorno riceverai pronostici esclusivi sui match più caldi e avrai la possibilità di guadagnare fino a 5$ a settimana semplicemente guardando le ads! 😎💸
+
+Non perdere l'occasione di restare sempre un passo avanti sugli altri e trasformare ogni match in una potenziale vincita! ⚡
+
+⬇️ Clicca sul bottone qui sotto per aprire l'app e iniziare subito!"""
+
+class TelegramUpdate(BaseModel):
+    """Telegram webhook update model"""
+    model_config = ConfigDict(extra="allow")
+    update_id: int
+    message: Optional[dict] = None
+
+@api_router.post("/telegram/webhook")
+async def telegram_webhook(update: TelegramUpdate):
+    """Handle Telegram webhook updates - responds to /start command"""
+    try:
+        # Get bot token from settings
+        settings = await db.settings.find_one({"id": "app_settings"}, {"_id": 0})
+        if not settings or not settings.get("telegram_bot_token"):
+            logger.error("Telegram bot token not configured")
+            return {"ok": True}  # Return OK to not block Telegram
+        
+        bot_token = settings["telegram_bot_token"]
+        
+        # Check if this is a message with /start command
+        message = update.message
+        if not message:
+            return {"ok": True}
+        
+        text = message.get("text", "")
+        chat_id = message.get("chat", {}).get("id")
+        user = message.get("from", {})
+        
+        # Log the interaction
+        logger.info(f"Telegram update from user {user.get('id')} ({user.get('username')}): {text}")
+        
+        # Respond to /start command
+        if text.startswith("/start"):
+            # Send welcome message with inline keyboard button to open WebApp
+            keyboard = {
+                "inline_keyboard": [[
+                    {
+                        "text": "🎾 Apri App Pronostici",
+                        "web_app": {"url": WEBAPP_URL}
+                    }
+                ]]
+            }
+            
+            async with httpx.AsyncClient() as http_client:
+                response = await http_client.post(
+                    f"https://api.telegram.org/bot{bot_token}/sendMessage",
+                    json={
+                        "chat_id": chat_id,
+                        "text": WELCOME_MESSAGE,
+                        "reply_markup": keyboard
+                    }
+                )
+                
+                if response.status_code == 200:
+                    logger.info(f"Welcome message sent to user {user.get('id')}")
+                else:
+                    logger.error(f"Failed to send message: {response.text}")
+        
+        return {"ok": True}
+        
+    except Exception as e:
+        logger.error(f"Error processing Telegram webhook: {e}")
+        return {"ok": True}  # Always return OK to Telegram
+
+@api_router.post("/telegram/setup-webhook")
+async def setup_telegram_webhook():
+    """Setup Telegram webhook - call this once to register the webhook URL"""
+    try:
+        settings = await db.settings.find_one({"id": "app_settings"}, {"_id": 0})
+        if not settings or not settings.get("telegram_bot_token"):
+            raise HTTPException(status_code=400, detail="Bot token not configured")
+        
+        bot_token = settings["telegram_bot_token"]
+        webhook_url = f"{WEBAPP_URL}/api/telegram/webhook"
+        
+        async with httpx.AsyncClient() as http_client:
+            # First delete any existing webhook
+            await http_client.post(f"https://api.telegram.org/bot{bot_token}/deleteWebhook")
+            
+            # Set new webhook
+            response = await http_client.post(
+                f"https://api.telegram.org/bot{bot_token}/setWebhook",
+                json={"url": webhook_url}
+            )
+            
+            result = response.json()
+            
+            if result.get("ok"):
+                logger.info(f"Webhook set successfully to: {webhook_url}")
+                return {"success": True, "webhook_url": webhook_url, "message": "Webhook configured!"}
+            else:
+                raise HTTPException(status_code=500, detail=f"Failed to set webhook: {result}")
+                
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error setting up webhook: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/telegram/webhook-info")
+async def get_webhook_info():
+    """Get current webhook status"""
+    try:
+        settings = await db.settings.find_one({"id": "app_settings"}, {"_id": 0})
+        if not settings or not settings.get("telegram_bot_token"):
+            raise HTTPException(status_code=400, detail="Bot token not configured")
+        
+        bot_token = settings["telegram_bot_token"]
+        
+        async with httpx.AsyncClient() as http_client:
+            response = await http_client.get(
+                f"https://api.telegram.org/bot{bot_token}/getWebhookInfo"
+            )
+            return response.json()
+            
+    except Exception as e:
+        logger.error(f"Error getting webhook info: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Include the router in the main app
 app.include_router(api_router)
 
