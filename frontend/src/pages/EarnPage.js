@@ -129,11 +129,8 @@ export function EarnPage() {
   const [nextResetHours, setNextResetHours] = useState(24);
   
   // Referral states
-  const [showReferralModal, setShowReferralModal] = useState(false);
   const [referralCode, setReferralCode] = useState('');
   const [referralStats, setReferralStats] = useState(null);
-  const [inputReferralCode, setInputReferralCode] = useState('');
-  const [applyingCode, setApplyingCode] = useState(false);
 
   // Use Telegram user ID if available, otherwise use a unique session ID
   const userId = telegramUser?.telegram_id || getOrCreateSessionId();
@@ -192,34 +189,6 @@ export function EarnPage() {
       console.error('Error fetching referral stats:', error);
     }
   }, [userId]);
-
-  // Apply referral code
-  const handleApplyReferralCode = async () => {
-    if (!inputReferralCode.trim()) {
-      toast.error('Inserisci un codice referral');
-      return;
-    }
-    
-    setApplyingCode(true);
-    try {
-      const response = await axios.post(`${API}/referral/apply`, {
-        user_id: userId,
-        referral_code: inputReferralCode.trim().toUpperCase()
-      });
-      
-      if (response.data.success) {
-        toast.success(response.data.message);
-        setInputReferralCode('');
-        // Refresh earnings to show new balance
-        fetchEarnings();
-        fetchReferralStats();
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Errore nell\'applicazione del codice');
-    } finally {
-      setApplyingCode(false);
-    }
-  };
 
   // Copy referral link to clipboard
   const copyReferralLink = () => {
@@ -766,29 +735,6 @@ export function EarnPage() {
             <p className="text-[10px] text-center text-purple-300/70">
               {t('referralBonus') || 'Tu ricevi $0.02 + 10% commissioni, il tuo amico riceve $0.05 di bonus!'}
             </p>
-          </div>
-        )}
-
-        {/* Apply Referral Code (only if user hasn't been referred) */}
-        {!earnings?.referred_by && (
-          <div className="pt-3 border-t border-purple-500/20">
-            <p className="text-xs text-muted-foreground mb-2">{t('haveReferralCode') || 'Hai un codice referral?'}</p>
-            <div className="flex gap-2">
-              <Input
-                placeholder={t('enterCode') || 'Inserisci codice'}
-                value={inputReferralCode}
-                onChange={(e) => setInputReferralCode(e.target.value.toUpperCase())}
-                className="bg-black/30 border-purple-500/30 uppercase text-sm"
-                maxLength={8}
-              />
-              <Button
-                onClick={handleApplyReferralCode}
-                disabled={applyingCode || !inputReferralCode.trim()}
-                className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
-              >
-                {applyingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : t('apply') || 'Applica'}
-              </Button>
-            </div>
           </div>
         )}
 
