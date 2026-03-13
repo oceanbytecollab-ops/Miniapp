@@ -18,25 +18,19 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 
 ## What's Been Implemented
 
-### 13/03/2026 - Fix Critical Bug: Shared Task Progress + Telegram Bot + Referral System
+### 13/03/2026 - Fix Critical Bug + Telegram Bot + Referral System + Miami Open + Traduzioni
 - ✅ **Fix Progresso Condiviso** - Risolto bug critico dove utenti senza Telegram condividevano lo stesso progresso
-  - **Causa**: Usava `'anonymous'` come fallback quando l'utente Telegram non era disponibile
-  - **Soluzione**: Implementato `getOrCreateSessionId()` che genera UUID univoco salvato in localStorage
-  - **File modificati**: `EarnPage.js`, `HomePage.js`, `server.py`
-  - **Testato**: 100% test passati (10/10 backend, UI verificata)
-- ✅ **Fix MongoDB ObjectId Serialization** - Aggiunto `earnings.pop('_id', None)` in server.py
-- ✅ **Telegram Bot Welcome Message** - Bot risponde a /start con messaggio di benvenuto
-  - Messaggio personalizzato con info sui pronostici e guadagni
-  - Pulsante inline per aprire la Mini App direttamente
-  - **Webhook integrato in server.py** - soluzione permanente, nessun processo separato
-  - Endpoints: `/api/telegram/webhook`, `/api/telegram/setup-webhook`, `/api/telegram/webhook-info`
-- ✅ **Sistema Referral Completo** - Invita amici e guadagna commissioni
-  - Ogni utente ha un codice referral univoco (8 caratteri)
-  - Link referral: `t.me/Acebetradingbot?start=REF_XXXXXXXX`
-  - Bonus nuovo utente: $0.05
-  - Bonus referrer: $0.02 + 10% commissioni su ogni ad
-  - Sezione "Invita Amici" in EarnPage con link copiabile/condivisibile
-  - Endpoints: `/api/referral/apply`, `/api/referral/stats/{user_id}`, `/api/referral/leaderboard`
+- ✅ **Telegram Bot Welcome Message** - Bot risponde a /start con messaggio di benvenuto (webhook integrato)
+- ✅ **Sistema Referral Completo** - Invita amici e guadagna commissioni (bonus $0.05/$0.02, 10% commissioni)
+- ✅ **Modalità Notte Forzata** - Rimosso toggle tema, solo dark mode
+- ✅ **Miami Open** - Aggiunto nuovo torneo con logo ufficiale
+  - Disponibile nella barra tornei sidebar
+  - Selezionabile nel pannello admin per partite e multiple
+  - Notifiche Telegram per pronostici con nome torneo
+- ✅ **Notifiche Multiple** - Aggiunte notifiche Telegram quando si crea una schedina multipla
+- ✅ **Traduzioni Home Complete** - Tradotti tutti i testi hardcoded in inglese:
+  - "FOLLOW TELEGRAM CHANNEL", "Your Balance", "Earn", "Total Profit", "Won/Lost"
+  - "Profit History", "Bookmaker Bonuses", "No data yet", etc.
 
 ### 11/03/2026 - Fix Ads & TON Live Price & Reset Automatico
 - ✅ **Prezzo TON Live** - Integrazione CryptoCompare API per prezzo real-time (era hardcoded a $5.50)

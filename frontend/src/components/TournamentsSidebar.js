@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// 5 Slam tournaments with icons/images
+// 6 tournaments with icons/images
 const tournaments = [
   {
     id: 'australian-open',
@@ -39,6 +39,13 @@ const tournaments = [
     fullName: 'Indian Wells',
     bgColor: 'bg-white',
     logo: 'https://customer-assets.emergentagent.com/job_court-forecast-3/artifacts/6r6xmgv2_IMG_1717.webp',
+  },
+  {
+    id: 'miami-open',
+    name: 'MI',
+    fullName: 'Miami Open',
+    bgColor: 'bg-white',
+    logo: 'https://customer-assets.emergentagent.com/job_b9f20367-28aa-4111-aeb7-4c1560f93750/artifacts/0bhl65i9_IMG_1849.png',
   },
 ];
 

@@ -37,6 +37,11 @@ const defaultTournaments = [
     year: 2026,
     image_url: 'https://images.unsplash.com/photo-1761927055615-f59ae714385b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwzfHxhdXN0cmFsaWFuJTIwb3BlbiUyMHRlbm5pcyUyMGJsdWUlMjBjb3VydHxlbnwwfHx8fDE3NzI5NzQyNjF8MA&ixlib=rb-4.1.0&q=85',
   },
+  {
+    name: 'Miami Open',
+    year: 2026,
+    image_url: 'https://customer-assets.emergentagent.com/job_b9f20367-28aa-4111-aeb7-4c1560f93750/artifacts/0bhl65i9_IMG_1849.png',
+  },
 ];
 
 // Bookmaker data
@@ -167,7 +172,7 @@ export function HomePage() {
         >
           <img 
             src="https://customer-assets.emergentagent.com/job_c7081c75-67ad-442e-a822-285eeab77103/artifacts/k6e5na8d_IMG_1779.png" 
-            alt="Seguimi su Instagram"
+            alt={t('followInstagram') || 'Follow me on Instagram'}
             className="w-full h-full object-cover object-center"
             style={{ 
               display: 'block',
@@ -194,7 +199,7 @@ export function HomePage() {
             }}
           >
             <Send className="h-5 w-5" />
-            <span>SEGUI IL CANALE TELEGRAM</span>
+            <span>{t('followTelegramChannel') || 'FOLLOW TELEGRAM CHANNEL'}</span>
           </button>
         </motion.div>
 
@@ -217,11 +222,11 @@ export function HomePage() {
                 <DollarSign className="h-4 w-4 text-purple-400" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Il Tuo Saldo</p>
+                <p className="text-xs text-muted-foreground">{t('yourBalance') || 'Your Balance'}</p>
                 <p className="text-lg font-bold text-purple-400">${userBalance.toFixed(3)}</p>
               </div>
             </div>
-            <span className="text-xs text-purple-400 font-medium">Guadagna →</span>
+            <span className="text-xs text-purple-400 font-medium">{t('earnMore') || 'Earn'} →</span>
           </div>
         </motion.div>
       </section>
@@ -236,14 +241,14 @@ export function HomePage() {
           className="bg-card rounded-xl p-4 border border-border/50"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Profitto Totale</span>
+            <span className="text-sm text-muted-foreground">{t('totalProfit') || 'Total Profit'}</span>
             <span className={`text-2xl font-bold ${bettingStats.total_profit >= 0 ? 'text-green-500' : 'text-red-500'}`}>
               {bettingStats.total_profit >= 0 ? '+' : ''}€{bettingStats.total_profit.toFixed(2)}
             </span>
           </div>
           <div className="flex gap-4 text-xs text-muted-foreground">
-            <span>Vinte: <span className="text-green-500 font-medium">{bettingStats.won_bets}</span></span>
-            <span>Perse: <span className="text-red-500 font-medium">{bettingStats.lost_bets}</span></span>
+            <span>{t('won') || 'Won'}: <span className="text-green-500 font-medium">{bettingStats.won_bets}</span></span>
+            <span>{t('lost') || 'Lost'}: <span className="text-red-500 font-medium">{bettingStats.lost_bets}</span></span>
           </div>
         </motion.div>
 
@@ -254,7 +259,7 @@ export function HomePage() {
           transition={{ delay: 0.4 }}
           className="bg-card rounded-xl p-4 border border-border/50"
         >
-          <h3 className="text-sm font-semibold mb-3">Storico Profitto</h3>
+          <h3 className="text-sm font-semibold mb-3">{t('profitHistory') || 'Profit History'}</h3>
           <div className="h-48">
             {bettingStats.chart_data.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -277,13 +282,13 @@ export function HomePage() {
                           <div className="bg-popover border border-border rounded-lg p-2 shadow-lg text-xs">
                             <p className="font-semibold">{data.match}</p>
                             <p className={data.status === 'won' ? 'text-green-500' : 'text-red-500'}>
-                              {data.status === 'won' ? '✅ Vinta' : '❌ Persa'}
+                              {data.status === 'won' ? '✅ ' + (t('wonMatch') || 'Won') : '❌ ' + (t('lostMatch') || 'Lost')}
                             </p>
-                            <p>Quota: {data.odds} | Puntata: €{data.stake}</p>
+                            <p>{t('odds') || 'Odds'}: {data.odds} | {t('stake') || 'Stake'}: €{data.stake}</p>
                             <p className={data.profit >= 0 ? 'text-green-500' : 'text-red-500'}>
-                              Profitto: {data.profit >= 0 ? '+' : ''}€{data.profit}
+                              {t('profit') || 'Profit'}: {data.profit >= 0 ? '+' : ''}€{data.profit}
                             </p>
-                            <p className="text-muted-foreground">Cumulativo: €{data.cumulative}</p>
+                            <p className="text-muted-foreground">{t('cumulative') || 'Cumulative'}: €{data.cumulative}</p>
                           </div>
                         );
                       }
@@ -303,7 +308,7 @@ export function HomePage() {
               </ResponsiveContainer>
             ) : (
               <div className="h-full flex items-center justify-center border border-dashed border-border/50 rounded-lg">
-                <p className="text-muted-foreground text-sm">Nessun dato ancora</p>
+                <p className="text-muted-foreground text-sm">{t('noDataYet') || 'No data yet'}</p>
               </div>
             )}
           </div>

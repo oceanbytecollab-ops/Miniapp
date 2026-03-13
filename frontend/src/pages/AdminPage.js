@@ -358,6 +358,19 @@ export function AdminPage() {
         stake: newMultiple.stake ? parseFloat(newMultiple.stake) : null
       };
       await axios.post(`${API}/multiples`, multipleData);
+      
+      // Send notification for new multiple
+      if (settings.telegram_bot_token && settings.telegram_channel_id) {
+        const tournament = tournaments.find(t => t.id === newMultiple.tournament_id);
+        try {
+          await axios.post(`${API}/notify`, {
+            message: `🎰 Nuova schedina multipla disponibile!\n\n📍 ${tournament?.name || 'Torneo'}\n📋 ${newMultiple.name}\n💰 Quota totale: ${newMultiple.total_odds || 'N/A'}`
+          });
+        } catch (notifyError) {
+          console.log('Notification not sent:', notifyError);
+        }
+      }
+      
       setNewMultiple({ name: '', total_odds: '', stake: '', bets: [], tournament_id: '', round_id: '' });
       setSelectedTournamentForMultiple('');
       setRoundsForMultiple([]);
