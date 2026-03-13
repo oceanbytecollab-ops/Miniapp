@@ -1320,10 +1320,34 @@ async def telegram_webhook(update: TelegramUpdate):
             referral_message = ""
             if referral_code and telegram_user_id:
                 try:
-                    # Check if user exists and doesn't have a referrer yet
+                    # Check if user exists, if not create them first
                     user_earnings = await db.earnings.find_one({"user_id": telegram_user_id}, {"_id": 0})
                     
-                    if user_earnings and not user_earnings.get('referred_by'):
+                    if not user_earnings:
+                        # Create new user with referral code
+                        now = datetime.now(timezone.utc)
+                        new_user_referral_code = generate_referral_code(telegram_user_id)
+                        new_earnings = {
+                            "user_id": telegram_user_id,
+                            "balance": 0.0,
+                            "total_ads_watched": 0,
+                            "task1_progress": 0,
+                            "task2_progress": 0,
+                            "task3_progress": 0,
+                            "task4_progress": 0,
+                            "task5_progress": 0,
+                            "last_task_reset": now.isoformat(),
+                            "created_at": now.isoformat(),
+                            "referral_code": new_user_referral_code,
+                            "referral_earnings": 0.0,
+                            "referral_count": 0
+                        }
+                        await db.earnings.insert_one(new_earnings)
+                        user_earnings = new_earnings
+                        logger.info(f"Created new user {telegram_user_id} via referral link")
+                    
+                    # Now try to apply referral if user doesn't have one yet
+                    if not user_earnings.get('referred_by'):
                         # Find referrer
                         referrer = await db.earnings.find_one(
                             {"referral_code": referral_code.upper()}, 
@@ -1353,6 +1377,10 @@ async def telegram_webhook(update: TelegramUpdate):
                             
                             referral_message = f"\n\n🎁 Bonus referral applicato! +${REFERRAL_WELCOME_BONUS:.2f}"
                             logger.info(f"Referral applied via Telegram: {telegram_user_id} referred by {referrer_id}")
+                        else:
+                            logger.info(f"Referral code {referral_code} not found or self-referral")
+                    else:
+                        logger.info(f"User {telegram_user_id} already has a referrer")
                 except Exception as ref_error:
                     logger.error(f"Error applying referral: {ref_error}")
             
