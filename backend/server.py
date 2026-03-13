@@ -178,6 +178,11 @@ AD_REWARD = 0.003  # Reward per ad watched
 AD_COOLDOWN_SECONDS = 5  # Minimum seconds between ads
 TASK_RESET_HOURS = 24  # Reset tasks every 24 hours
 
+# Referral System Constants
+REFERRAL_COMMISSION_RATE = 0.10  # 10% commission on referred user's ad earnings
+REFERRAL_WELCOME_BONUS = 0.05  # $0.05 bonus for new user who uses referral
+REFERRER_BONUS = 0.02  # $0.02 bonus for referrer when someone joins
+
 TASK_REQUIREMENTS = {
     1: 30,
     2: 50,
@@ -185,6 +190,12 @@ TASK_REQUIREMENTS = {
     4: 50,
     5: 30
 }
+
+def generate_referral_code(user_id: str) -> str:
+    """Generate a unique referral code from user_id"""
+    import hashlib
+    hash_obj = hashlib.md5(user_id.encode())
+    return hash_obj.hexdigest()[:8].upper()
 
 class UserEarnings(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -199,6 +210,11 @@ class UserEarnings(BaseModel):
     last_ad_watched: Optional[datetime] = None
     last_task_reset: Optional[datetime] = None  # When tasks were last reset
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # Referral fields
+    referral_code: Optional[str] = None  # User's unique referral code
+    referred_by: Optional[str] = None  # User ID of who referred this user
+    referral_earnings: float = 0.0  # Total earned from referrals
+    referral_count: int = 0  # Number of users referred
 
 class WatchAdRequest(BaseModel):
     user_id: str
@@ -836,9 +852,14 @@ async def get_user_earnings(user_id: str):
     earnings = await db.earnings.find_one({"user_id": user_id}, {"_id": 0})
     
     if not earnings:
-        # Create new user earnings record
+        # Create new user earnings record with referral code
         now = datetime.now(timezone.utc)
-        earnings = UserEarnings(user_id=user_id, last_task_reset=now).model_dump()
+        referral_code = generate_referral_code(user_id)
+        earnings = UserEarnings(
+            user_id=user_id, 
+            last_task_reset=now,
+            referral_code=referral_code
+        ).model_dump()
         earnings['created_at'] = earnings['created_at'].isoformat()
         earnings['last_task_reset'] = now.isoformat()
         if earnings.get('last_ad_watched'):
@@ -847,6 +868,15 @@ async def get_user_earnings(user_id: str):
         # Remove MongoDB _id from the response (insert_one mutates the dict)
         earnings.pop('_id', None)
     else:
+        # Generate referral code if user doesn't have one
+        if not earnings.get('referral_code'):
+            referral_code = generate_referral_code(user_id)
+            await db.earnings.update_one(
+                {"user_id": user_id},
+                {"$set": {"referral_code": referral_code}}
+            )
+            earnings['referral_code'] = referral_code
+        
         # Check if tasks need to be reset (24h passed)
         earnings = await check_and_reset_tasks(earnings, user_id)
     
@@ -949,6 +979,23 @@ async def watch_ad(request: WatchAdRequest):
         {"$set": update_data}
     )
     
+    # ===== REFERRAL COMMISSION =====
+    # If this user was referred by someone, give the referrer a commission
+    referred_by = earnings.get('referred_by')
+    if referred_by:
+        referral_commission = round(AD_REWARD * REFERRAL_COMMISSION_RATE, 6)
+        # Update referrer's balance and referral_earnings
+        await db.earnings.update_one(
+            {"user_id": referred_by},
+            {
+                "$inc": {
+                    "balance": referral_commission,
+                    "referral_earnings": referral_commission
+                }
+            }
+        )
+        logger.info(f"Referral commission ${referral_commission:.6f} credited to {referred_by}")
+    
     # Calculate task info for response
     task_total = TASK_REQUIREMENTS.get(current_task, 0)
     task_progress = new_progress
@@ -983,6 +1030,103 @@ async def get_leaderboard():
         {"_id": 0, "user_id": 1, "balance": 1, "total_ads_watched": 1}
     ).sort("balance", -1).limit(10).to_list(10)
     return top_users
+
+# ==================== REFERRAL API ====================
+
+class ApplyReferralRequest(BaseModel):
+    user_id: str
+    referral_code: str
+
+@api_router.post("/referral/apply")
+async def apply_referral_code(request: ApplyReferralRequest):
+    """Apply a referral code for a new user"""
+    # Get the user who is applying the code
+    user_earnings = await db.earnings.find_one({"user_id": request.user_id}, {"_id": 0})
+    
+    if not user_earnings:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check if user already has a referrer
+    if user_earnings.get('referred_by'):
+        raise HTTPException(status_code=400, detail="Hai già utilizzato un codice referral")
+    
+    # Check if user is trying to use their own code
+    if user_earnings.get('referral_code') == request.referral_code.upper():
+        raise HTTPException(status_code=400, detail="Non puoi usare il tuo stesso codice")
+    
+    # Find the referrer by their code
+    referrer = await db.earnings.find_one(
+        {"referral_code": request.referral_code.upper()}, 
+        {"_id": 0}
+    )
+    
+    if not referrer:
+        raise HTTPException(status_code=404, detail="Codice referral non valido")
+    
+    referrer_id = referrer.get('user_id')
+    
+    # Apply the referral
+    # 1. Update the new user with referred_by and give welcome bonus
+    new_user_balance = round(user_earnings.get('balance', 0) + REFERRAL_WELCOME_BONUS, 3)
+    await db.earnings.update_one(
+        {"user_id": request.user_id},
+        {"$set": {
+            "referred_by": referrer_id,
+            "balance": new_user_balance
+        }}
+    )
+    
+    # 2. Update the referrer: increment referral_count and give bonus
+    referrer_new_balance = round(referrer.get('balance', 0) + REFERRER_BONUS, 3)
+    await db.earnings.update_one(
+        {"user_id": referrer_id},
+        {
+            "$inc": {"referral_count": 1},
+            "$set": {"balance": referrer_new_balance}
+        }
+    )
+    
+    logger.info(f"Referral applied: {request.user_id} referred by {referrer_id}")
+    
+    return {
+        "success": True,
+        "message": f"Codice applicato! Hai ricevuto ${REFERRAL_WELCOME_BONUS:.2f} di bonus!",
+        "welcome_bonus": REFERRAL_WELCOME_BONUS,
+        "new_balance": new_user_balance
+    }
+
+@api_router.get("/referral/stats/{user_id}")
+async def get_referral_stats(user_id: str):
+    """Get referral statistics for a user"""
+    earnings = await db.earnings.find_one({"user_id": user_id}, {"_id": 0})
+    
+    if not earnings:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Get list of referred users
+    referred_users = await db.earnings.find(
+        {"referred_by": user_id},
+        {"_id": 0, "user_id": 1, "total_ads_watched": 1, "created_at": 1}
+    ).to_list(100)
+    
+    return {
+        "referral_code": earnings.get('referral_code', ''),
+        "referral_count": earnings.get('referral_count', 0),
+        "referral_earnings": round(earnings.get('referral_earnings', 0), 3),
+        "commission_rate": REFERRAL_COMMISSION_RATE,
+        "welcome_bonus": REFERRAL_WELCOME_BONUS,
+        "referrer_bonus": REFERRER_BONUS,
+        "referred_users": referred_users
+    }
+
+@api_router.get("/referral/leaderboard")
+async def get_referral_leaderboard():
+    """Get top referrers"""
+    top_referrers = await db.earnings.find(
+        {"referral_count": {"$gt": 0}},
+        {"_id": 0, "user_id": 1, "referral_count": 1, "referral_earnings": 1}
+    ).sort("referral_count", -1).limit(10).to_list(10)
+    return top_referrers
 
 # ==================== WITHDRAWAL API ====================
 
@@ -1139,7 +1283,7 @@ class TelegramUpdate(BaseModel):
 
 @api_router.post("/telegram/webhook")
 async def telegram_webhook(update: TelegramUpdate):
-    """Handle Telegram webhook updates - responds to /start command"""
+    """Handle Telegram webhook updates - responds to /start command with optional referral"""
     try:
         # Get bot token from settings
         settings = await db.settings.find_one({"id": "app_settings"}, {"_id": 0})
@@ -1157,12 +1301,64 @@ async def telegram_webhook(update: TelegramUpdate):
         text = message.get("text", "")
         chat_id = message.get("chat", {}).get("id")
         user = message.get("from", {})
+        telegram_user_id = str(user.get('id', ''))
         
         # Log the interaction
-        logger.info(f"Telegram update from user {user.get('id')} ({user.get('username')}): {text}")
+        logger.info(f"Telegram update from user {telegram_user_id} ({user.get('username')}): {text}")
         
         # Respond to /start command
         if text.startswith("/start"):
+            # Check if there's a referral code in the start command
+            # Format: /start REF_XXXXXXXX
+            referral_code = None
+            parts = text.split()
+            if len(parts) > 1 and parts[1].startswith("REF_"):
+                referral_code = parts[1].replace("REF_", "")
+                logger.info(f"Referral code detected: {referral_code}")
+            
+            # If user has a referral code, try to apply it
+            referral_message = ""
+            if referral_code and telegram_user_id:
+                try:
+                    # Check if user exists and doesn't have a referrer yet
+                    user_earnings = await db.earnings.find_one({"user_id": telegram_user_id}, {"_id": 0})
+                    
+                    if user_earnings and not user_earnings.get('referred_by'):
+                        # Find referrer
+                        referrer = await db.earnings.find_one(
+                            {"referral_code": referral_code.upper()}, 
+                            {"_id": 0}
+                        )
+                        
+                        if referrer and referrer.get('user_id') != telegram_user_id:
+                            referrer_id = referrer.get('user_id')
+                            
+                            # Apply referral
+                            new_balance = round(user_earnings.get('balance', 0) + REFERRAL_WELCOME_BONUS, 3)
+                            await db.earnings.update_one(
+                                {"user_id": telegram_user_id},
+                                {"$set": {
+                                    "referred_by": referrer_id,
+                                    "balance": new_balance
+                                }}
+                            )
+                            
+                            # Update referrer
+                            await db.earnings.update_one(
+                                {"user_id": referrer_id},
+                                {
+                                    "$inc": {"referral_count": 1, "balance": REFERRER_BONUS}
+                                }
+                            )
+                            
+                            referral_message = f"\n\n🎁 Bonus referral applicato! +${REFERRAL_WELCOME_BONUS:.2f}"
+                            logger.info(f"Referral applied via Telegram: {telegram_user_id} referred by {referrer_id}")
+                except Exception as ref_error:
+                    logger.error(f"Error applying referral: {ref_error}")
+            
+            # Build the welcome message
+            final_message = WELCOME_MESSAGE + referral_message
+            
             # Send welcome message with inline keyboard button to open WebApp
             keyboard = {
                 "inline_keyboard": [[
@@ -1178,13 +1374,13 @@ async def telegram_webhook(update: TelegramUpdate):
                     f"https://api.telegram.org/bot{bot_token}/sendMessage",
                     json={
                         "chat_id": chat_id,
-                        "text": WELCOME_MESSAGE,
+                        "text": final_message,
                         "reply_markup": keyboard
                     }
                 )
                 
                 if response.status_code == 200:
-                    logger.info(f"Welcome message sent to user {user.get('id')}")
+                    logger.info(f"Welcome message sent to user {telegram_user_id}")
                 else:
                     logger.error(f"Failed to send message: {response.text}")
         

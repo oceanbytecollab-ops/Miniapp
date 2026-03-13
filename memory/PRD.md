@@ -18,7 +18,7 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 
 ## What's Been Implemented
 
-### 13/03/2026 - Fix Critical Bug: Shared Task Progress + Telegram Bot Welcome
+### 13/03/2026 - Fix Critical Bug: Shared Task Progress + Telegram Bot + Referral System
 - ✅ **Fix Progresso Condiviso** - Risolto bug critico dove utenti senza Telegram condividevano lo stesso progresso
   - **Causa**: Usava `'anonymous'` come fallback quando l'utente Telegram non era disponibile
   - **Soluzione**: Implementato `getOrCreateSessionId()` che genera UUID univoco salvato in localStorage
@@ -30,6 +30,13 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
   - Pulsante inline per aprire la Mini App direttamente
   - **Webhook integrato in server.py** - soluzione permanente, nessun processo separato
   - Endpoints: `/api/telegram/webhook`, `/api/telegram/setup-webhook`, `/api/telegram/webhook-info`
+- ✅ **Sistema Referral Completo** - Invita amici e guadagna commissioni
+  - Ogni utente ha un codice referral univoco (8 caratteri)
+  - Link referral: `t.me/Acebetradingbot?start=REF_XXXXXXXX`
+  - Bonus nuovo utente: $0.05
+  - Bonus referrer: $0.02 + 10% commissioni su ogni ad
+  - Sezione "Invita Amici" in EarnPage con link copiabile/condivisibile
+  - Endpoints: `/api/referral/apply`, `/api/referral/stats/{user_id}`, `/api/referral/leaderboard`
 
 ### 11/03/2026 - Fix Ads & TON Live Price & Reset Automatico
 - ✅ **Prezzo TON Live** - Integrazione CryptoCompare API per prezzo real-time (era hardcoded a $5.50)

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock, Wallet, Send, X, ArrowRightLeft } from 'lucide-react';
+import { Play, Lock, DollarSign, CheckCircle, Loader2, Gift, TrendingUp, Clock, Wallet, Send, X, ArrowRightLeft, Users, Copy, Share2 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { useTelegram } from '../contexts/TelegramContext';
@@ -127,10 +127,22 @@ export function EarnPage() {
   const [withdrawals, setWithdrawals] = useState([]);
   const [tonRate, setTonRate] = useState(5.50); // Default fallback
   const [nextResetHours, setNextResetHours] = useState(24);
+  
+  // Referral states
+  const [showReferralModal, setShowReferralModal] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+  const [referralStats, setReferralStats] = useState(null);
+  const [inputReferralCode, setInputReferralCode] = useState('');
+  const [applyingCode, setApplyingCode] = useState(false);
 
   // Use Telegram user ID if available, otherwise use a unique session ID
   const userId = telegramUser?.telegram_id || getOrCreateSessionId();
   const telegramUsername = telegramUser?.username || '';
+  
+  // Generate referral link
+  const referralLink = referralCode 
+    ? `https://t.me/Acebetradingbot?start=REF_${referralCode}`
+    : '';
 
   // Fetch TON rate from API
   const fetchTonRate = useCallback(async () => {
@@ -170,15 +182,81 @@ export function EarnPage() {
     }
   }, [userId]);
 
+  // Fetch referral stats
+  const fetchReferralStats = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API}/referral/stats/${userId}`);
+      setReferralStats(response.data);
+      setReferralCode(response.data.referral_code || '');
+    } catch (error) {
+      console.error('Error fetching referral stats:', error);
+    }
+  }, [userId]);
+
+  // Apply referral code
+  const handleApplyReferralCode = async () => {
+    if (!inputReferralCode.trim()) {
+      toast.error('Inserisci un codice referral');
+      return;
+    }
+    
+    setApplyingCode(true);
+    try {
+      const response = await axios.post(`${API}/referral/apply`, {
+        user_id: userId,
+        referral_code: inputReferralCode.trim().toUpperCase()
+      });
+      
+      if (response.data.success) {
+        toast.success(response.data.message);
+        setInputReferralCode('');
+        // Refresh earnings to show new balance
+        fetchEarnings();
+        fetchReferralStats();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Errore nell\'applicazione del codice');
+    } finally {
+      setApplyingCode(false);
+    }
+  };
+
+  // Copy referral link to clipboard
+  const copyReferralLink = () => {
+    if (referralLink) {
+      navigator.clipboard.writeText(referralLink);
+      toast.success('Link copiato!');
+    }
+  };
+
+  // Share referral link (mobile)
+  const shareReferralLink = async () => {
+    if (navigator.share && referralLink) {
+      try {
+        await navigator.share({
+          title: 'Tennis Predictions App',
+          text: 'Unisciti a me su Tennis Predictions! Guarda ads e guadagna insieme!',
+          url: referralLink
+        });
+      } catch (err) {
+        // User cancelled or error
+        copyReferralLink();
+      }
+    } else {
+      copyReferralLink();
+    }
+  };
+
   useEffect(() => {
     fetchTonRate();
     fetchEarnings();
     fetchWithdrawals();
+    fetchReferralStats();
     
     // Refresh TON rate every 60 seconds
     const rateInterval = setInterval(fetchTonRate, 60000);
     return () => clearInterval(rateInterval);
-  }, [fetchTonRate, fetchEarnings, fetchWithdrawals]);
+  }, [fetchTonRate, fetchEarnings, fetchWithdrawals, fetchReferralStats]);
 
   // Cooldown timer
   useEffect(() => {
@@ -625,6 +703,105 @@ export function EarnPage() {
           }
         </span>
       </div>
+
+      {/* Referral Section */}
+      <motion.div
+        initial={{ y: 20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.2 }}
+        className="rounded-xl p-4"
+        style={{
+          background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(236, 72, 153, 0.1) 100%)',
+          border: '1px solid rgba(139, 92, 246, 0.3)'
+        }}
+      >
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-purple-400" />
+            <h3 className="font-bold text-sm">{t('inviteFriends') || 'Invita Amici'}</h3>
+          </div>
+          {referralStats && (
+            <span className="text-xs bg-purple-500/20 px-2 py-1 rounded-full text-purple-300">
+              {referralStats.referral_count || 0} {t('invited') || 'invitati'}
+            </span>
+          )}
+        </div>
+
+        {/* Referral Stats */}
+        {referralStats && referralStats.referral_earnings > 0 && (
+          <div className="bg-black/20 rounded-lg p-3 mb-3">
+            <p className="text-xs text-muted-foreground">{t('earningsFromReferrals') || 'Guadagni da referral'}</p>
+            <p className="text-lg font-bold text-green-400">${referralStats.referral_earnings.toFixed(3)}</p>
+            <p className="text-[10px] text-muted-foreground">
+              {t('commissionPerAd') || '10% su ogni ad dei tuoi amici'}
+            </p>
+          </div>
+        )}
+
+        {/* Referral Link */}
+        {referralCode && (
+          <div className="space-y-2 mb-3">
+            <p className="text-xs text-muted-foreground">{t('yourReferralLink') || 'Il tuo link referral'}</p>
+            <div className="flex gap-2">
+              <div className="flex-1 bg-black/30 rounded-lg px-3 py-2 text-xs font-mono text-purple-300 truncate">
+                {referralLink}
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={copyReferralLink}
+                className="bg-purple-500/20 hover:bg-purple-500/30"
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={shareReferralLink}
+                className="bg-pink-500/20 hover:bg-pink-500/30"
+              >
+                <Share2 className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-[10px] text-center text-purple-300/70">
+              {t('referralBonus') || 'Tu ricevi $0.02 + 10% commissioni, il tuo amico riceve $0.05 di bonus!'}
+            </p>
+          </div>
+        )}
+
+        {/* Apply Referral Code (only if user hasn't been referred) */}
+        {!earnings?.referred_by && (
+          <div className="pt-3 border-t border-purple-500/20">
+            <p className="text-xs text-muted-foreground mb-2">{t('haveReferralCode') || 'Hai un codice referral?'}</p>
+            <div className="flex gap-2">
+              <Input
+                placeholder={t('enterCode') || 'Inserisci codice'}
+                value={inputReferralCode}
+                onChange={(e) => setInputReferralCode(e.target.value.toUpperCase())}
+                className="bg-black/30 border-purple-500/30 uppercase text-sm"
+                maxLength={8}
+              />
+              <Button
+                onClick={handleApplyReferralCode}
+                disabled={applyingCode || !inputReferralCode.trim()}
+                className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+              >
+                {applyingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : t('apply') || 'Applica'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Show if already referred */}
+        {earnings?.referred_by && (
+          <div className="pt-2 text-center">
+            <span className="text-xs text-green-400 flex items-center justify-center gap-1">
+              <CheckCircle className="h-3 w-3" />
+              {t('referralApplied') || 'Codice referral già applicato'}
+            </span>
+          </div>
+        )}
+      </motion.div>
 
       {/* Tasks */}
       <div className="space-y-3">

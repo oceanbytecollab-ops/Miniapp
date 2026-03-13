@@ -147,6 +147,18 @@ const translations = {
     minWithdrawal: 'Il prelievo minimo è',
     insufficientBalance: 'Saldo insufficiente',
     
+    // Referral
+    inviteFriends: 'Invita Amici',
+    invited: 'invitati',
+    earningsFromReferrals: 'Guadagni da referral',
+    commissionPerAd: '10% su ogni ad dei tuoi amici',
+    yourReferralLink: 'Il tuo link referral',
+    referralBonus: 'Tu ricevi $0.02 + 10% commissioni, il tuo amico riceve $0.05 di bonus!',
+    haveReferralCode: 'Hai un codice referral?',
+    enterCode: 'Inserisci codice',
+    apply: 'Applica',
+    referralApplied: 'Codice referral già applicato',
+    
     // General
     loading: 'Caricamento...',
     error: 'Errore',
@@ -295,6 +307,18 @@ const translations = {
     enterValidAmount: 'Enter a valid amount',
     minWithdrawal: 'Minimum withdrawal is',
     insufficientBalance: 'Insufficient balance',
+    
+    // Referral
+    inviteFriends: 'Invite Friends',
+    invited: 'invited',
+    earningsFromReferrals: 'Earnings from referrals',
+    commissionPerAd: '10% on every ad your friends watch',
+    yourReferralLink: 'Your referral link',
+    referralBonus: 'You get $0.02 + 10% commissions, your friend gets $0.05 bonus!',
+    haveReferralCode: 'Have a referral code?',
+    enterCode: 'Enter code',
+    apply: 'Apply',
+    referralApplied: 'Referral code already applied',
     
     // General
     loading: 'Loading...',
