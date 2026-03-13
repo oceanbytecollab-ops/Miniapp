@@ -341,13 +341,8 @@ const translations = {
 };
 
 export function AppProvider({ children }) {
-  // Theme state
-  const [theme, setTheme] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('theme') || 'dark';
-    }
-    return 'dark';
-  });
+  // Theme state - forced to dark mode only
+  const [theme] = useState('dark');
 
   // Language state - default to 'en', will be set based on IP detection
   const [language, setLanguage] = useState(() => {
@@ -394,23 +389,17 @@ export function AppProvider({ children }) {
     detectLanguage();
   }, []);
 
-  // Apply theme to document
+  // Apply dark theme to document (forced)
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(theme);
-    localStorage.setItem('theme', theme);
-  }, [theme]);
+    root.classList.remove('light');
+    root.classList.add('dark');
+  }, []);
 
   // Save language to localStorage
   useEffect(() => {
     localStorage.setItem('language', language);
   }, [language]);
-
-  // Toggle theme
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
-  };
 
   // Toggle language
   const toggleLanguage = () => {
@@ -433,10 +422,8 @@ export function AppProvider({ children }) {
   };
 
   const value = {
-    // Theme
+    // Theme (dark mode only)
     theme,
-    setTheme,
-    toggleTheme,
     
     // Language
     language,
