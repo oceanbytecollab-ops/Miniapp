@@ -18,6 +18,14 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 
 ## What's Been Implemented
 
+### 13/03/2026 - Fix Critical Bug: Shared Task Progress
+- ✅ **Fix Progresso Condiviso** - Risolto bug critico dove utenti senza Telegram condividevano lo stesso progresso
+  - **Causa**: Usava `'anonymous'` come fallback quando l'utente Telegram non era disponibile
+  - **Soluzione**: Implementato `getOrCreateSessionId()` che genera UUID univoco salvato in localStorage
+  - **File modificati**: `EarnPage.js`, `HomePage.js`, `server.py`
+  - **Testato**: 100% test passati (10/10 backend, UI verificata)
+- ✅ **Fix MongoDB ObjectId Serialization** - Aggiunto `earnings.pop('_id', None)` in server.py
+
 ### 11/03/2026 - Fix Ads & TON Live Price & Reset Automatico
 - ✅ **Prezzo TON Live** - Integrazione CryptoCompare API per prezzo real-time (era hardcoded a $5.50)
 - ✅ **Fix Monetag Ads (Task 1)** - Aggiunto timeout 3s e fallback automatico se l'ad non carica
@@ -81,6 +89,7 @@ Mini web app professionale per pronostici tennis ottimizzata per Telegram WebApp
 - [x] TON Connect integration
 - [x] Prezzo TON live
 - [x] Fix ads providers
+- [x] **Fix shared task progress bug** - Session ID univoco per utente
 
 ### P1 (In Verifica)
 - [ ] Verificare fix scroll modal "multiple bet"
